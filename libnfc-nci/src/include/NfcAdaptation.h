@@ -102,6 +102,7 @@ class NfcAdaptation {
  private:
   NfcAdaptation();
   void signal();
+  bool mInitialized = false;
   static NfcAdaptation* mpInstance;
   static ThreadMutex sLock;
   ThreadCondVar mCondVar;

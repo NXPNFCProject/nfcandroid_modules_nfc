@@ -721,6 +721,7 @@ void NfcAdaptation::Initialize() {
   }
 
   debug_nfcsnoop_init();
+  mInitialized = true;
   LOG(VERBOSE) << StringPrintf("%s: exit", func);
 }
 
@@ -738,7 +739,9 @@ void NfcAdaptation::Finalize() {
   AutoThreadMutex a(sLock);
 
   LOG(DEBUG) << StringPrintf("%s: enter", func);
-  GKI_shutdown();
+  if (mInitialized) {
+    GKI_shutdown();
+  }
 
   NfcConfig::clear();
 
@@ -756,6 +759,7 @@ void NfcAdaptation::Finalize() {
     mNfcHalDeathRecipient->finalize();
   }
   LOG(DEBUG) << StringPrintf("%s: exit", func);
+  mInitialized = false;
   delete this;
 }
 

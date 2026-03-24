@@ -22,11 +22,14 @@
 
 #include "JavaClassConstants.h"
 #include "NativeT4tNfcee.h"
+#include "NfcAdaptation.h"
 #include "NfcJniUtil.h"
 #include "nfc_config.h"
+
 using android::base::StringPrintf;
 
 namespace android {
+extern bool nfcManager_isNfcActive();
 /*******************************************************************************
 **
 ** Function:        t4tNfceeManager_doClearNdefData
@@ -151,12 +154,24 @@ jint t4tNfceeManager_getT4TNfceePowerState(JNIEnv* e, jobject o) {
 **
 *******************************************************************************/
 jboolean t4tNfceeManager_isNdefNfceefeatureEnabled(JNIEnv* e, jobject o) {
+  jboolean retVal = false;
   if (NfcConfig::hasKey(NAME_T4T_NFCEE_ENABLE)) {
     if (NfcConfig::getUnsigned(NAME_T4T_NFCEE_ENABLE)) {
-      return true;
+      retVal = true;
     }
   }
-  return false;
+  // NFCConfig will call NfcAdaptation::Initialize.
+  // If NFC is not ON, NFC HAL references are not released properly.
+  // Inorder to do proper cleanup we need to call finilize explicitly
+  // in case NFC is OFF.
+  if (!nfcManager_isNfcActive()) {
+    LOG(INFO) << StringPrintf(
+        "%s: called while NFC is OFF, Calling NfcAdaptation.Finalize to "
+        "cleanup properly",
+        __func__);
+    NfcAdaptation::GetInstance().Finalize();
+  }
+  return retVal;
 }
 
 /*****************************************************************************
