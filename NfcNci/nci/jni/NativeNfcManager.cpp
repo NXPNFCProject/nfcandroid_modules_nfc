@@ -87,6 +87,7 @@ extern void updateNfcID0Param(uint8_t* nfcID0);
 ** public variables and functions
 **
 *****************************************************************************/
+static std::shared_ptr<NfcAdaptation> gNfcAdaptation;
 bool gActivated = false;
 bool sIsRecovering = false;
 SyncEvent gDeactivatedEvent;
@@ -1634,12 +1635,12 @@ static jboolean doPartialInit() {
   LOG(DEBUG) << StringPrintf("%s: enter", __func__);
   tNFA_STATUS stat = NFA_STATUS_OK;
 
-  NfcAdaptation& theInstance = NfcAdaptation::GetInstance();
-  theInstance.Initialize();  // start GKI, NCI task, NFC task
+  gNfcAdaptation = NfcAdaptation::GetInstance();
+  gNfcAdaptation->Initialize();  // start GKI, NCI task, NFC task
 
   {
     SyncEventGuard guard(sNfaEnableEvent);
-    tHAL_NFC_ENTRY* halFuncEntries = theInstance.GetHalEntryFuncs();
+    tHAL_NFC_ENTRY* halFuncEntries = gNfcAdaptation->GetHalEntryFuncs();
     NFA_Partial_Init(halFuncEntries, gPartialInitMode);
     LOG(DEBUG) << StringPrintf("%s: register VS callbacks", __func__);
     NFA_RegVSCback(true, &nfaVSCallback);
@@ -1663,7 +1664,7 @@ static jboolean doPartialInit() {
   // sIsNfaEnabled indicates whether stack started successfully
   if (!sIsNfaEnabled) {
     NFA_Disable(false /* ungraceful */);
-    theInstance.Finalize();
+    gNfcAdaptation = nullptr;
     return JNI_FALSE;
   }
   LOG(DEBUG) << StringPrintf("%s: exit", __func__);
@@ -1698,13 +1699,12 @@ static jboolean nfcManager_doInitialize(JNIEnv* e, jobject o) {
   }
 
   {
-
-    NfcAdaptation& theInstance = NfcAdaptation::GetInstance();
-    theInstance.Initialize();  // start GKI, NCI task, NFC task
+    gNfcAdaptation = NfcAdaptation::GetInstance();
+    gNfcAdaptation->Initialize();  // start GKI, NCI task, NFC task
 
     {
       SyncEventGuard guard(sNfaEnableEvent);
-      tHAL_NFC_ENTRY* halFuncEntries = theInstance.GetHalEntryFuncs();
+      tHAL_NFC_ENTRY* halFuncEntries = gNfcAdaptation->GetHalEntryFuncs();
 
       NFA_Init(halFuncEntries);
 
@@ -1792,7 +1792,7 @@ static jboolean nfcManager_doInitialize(JNIEnv* e, jobject o) {
       stat = NFA_Disable(FALSE /* ungraceful */);
     }
 
-    theInstance.Finalize();
+    gNfcAdaptation = nullptr;
   }
 
 TheEnd:
@@ -1819,15 +1819,15 @@ static void nfcManager_doDisableDtaMode(JNIEnv*, jobject) {
 
 static void nfcManager_doFactoryReset(JNIEnv*, jobject) {
   if (sIsShuttingDown) return;
-  NfcAdaptation& theInstance = NfcAdaptation::GetInstance();
-  theInstance.FactoryReset();
+  std::shared_ptr<NfcAdaptation> theInstance = NfcAdaptation::GetInstance();
+  theInstance->FactoryReset();
 }
 
 static void nfcManager_doShutdown(JNIEnv*, jobject) {
   if (sIsShuttingDown) return;
-  NfcAdaptation& theInstance = NfcAdaptation::GetInstance();
+  std::shared_ptr<NfcAdaptation> theInstance = NfcAdaptation::GetInstance();
   NativeT4tNfcee::getInstance().onNfccShutdown();
-  theInstance.DeviceShutdown();
+  theInstance->DeviceShutdown();
   sIsShuttingDown = true;
 }
 
@@ -2088,9 +2088,8 @@ static jboolean doPartialDeinit() {
   LOG(DEBUG) << StringPrintf("%s: deregister VS callbacks", __func__);
   NFA_RegVSCback(false, &nfaVSCallback);
 
-  NfcAdaptation& theInstance = NfcAdaptation::GetInstance();
+  gNfcAdaptation = nullptr;
   LOG(DEBUG) << StringPrintf("%s: exit", __func__);
-  theInstance.Finalize();
 
   return stat == NFA_STATUS_OK ? JNI_TRUE : JNI_FALSE;
 }
@@ -2191,10 +2190,8 @@ static jboolean nfcManager_doDeinitialize(JNIEnv*, jobject) {
     SyncEventGuard guard(gNfaRemoveEpEvent);
     gNfaRemoveEpEvent.notifyOne();
   }
-
-  NfcAdaptation& theInstance = NfcAdaptation::GetInstance();
-  theInstance.Finalize();
-
+  NfcConfig::clear();
+  gNfcAdaptation = nullptr;
   LOG(DEBUG) << StringPrintf("%s: exit", __func__);
   return JNI_TRUE;
 }
@@ -2251,15 +2248,15 @@ static void nfcManager_doAbort(JNIEnv* e, jobject, jstring msg) {
 static jboolean nfcManager_doDownload(JNIEnv*, jobject) {
   if (sIsShuttingDown) return false;
   LOG(DEBUG) << StringPrintf("%s: enter", __func__);
-  NfcAdaptation& theInstance = NfcAdaptation::GetInstance();
+  std::shared_ptr<NfcAdaptation> theInstance = NfcAdaptation::GetInstance();
   bool result = JNI_FALSE;
-  theInstance.Initialize();  // start GKI, NCI task, NFC task
-  tHAL_NFC_ENTRY* halFuncEntries = theInstance.GetHalEntryFuncs();
+  theInstance->Initialize();  // start GKI, NCI task, NFC task
+  tHAL_NFC_ENTRY* halFuncEntries = theInstance->GetHalEntryFuncs();
   NFA_Partial_Init(halFuncEntries, ENABLE_MODE_TRANSPARENT);
   NFA_RegVSCback(true, &nfaVSCallback);
-  result = theInstance.DownloadFirmware();
+  result = theInstance->DownloadFirmware();
   NFA_RegVSCback(false, &nfaVSCallback);
-  theInstance.Finalize();
+  theInstance = nullptr;
   LOG(DEBUG) << StringPrintf("%s: exit", __func__);
   return result;
 }
@@ -2341,8 +2338,8 @@ static void nfcManager_doDump(JNIEnv* e, jobject obj, jobject fdobj) {
   int fd = jniGetFDFromFileDescriptor(e, fdobj);
   if (fd < 0) return;
 
-  NfcAdaptation& theInstance = NfcAdaptation::GetInstance();
-  theInstance.Dump(fd);
+  std::shared_ptr<NfcAdaptation> theInstance = NfcAdaptation::GetInstance();
+  theInstance->Dump(fd);
 }
 
 static jint nfcManager_doGetNciVersion(JNIEnv*, jobject) {
