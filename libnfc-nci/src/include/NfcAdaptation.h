@@ -90,7 +90,6 @@ class NfcAdaptation {
  public:
   virtual ~NfcAdaptation();
   void Initialize();
-  void Finalize();
   void FactoryReset();
   void DeviceShutdown();
   static std::shared_ptr<NfcAdaptation> GetInstance();
@@ -101,6 +100,7 @@ class NfcAdaptation {
 
  private:
   NfcAdaptation();
+  void Finalize();
   void signal();
   bool mInitialized = false;
   static std::weak_ptr<NfcAdaptation> mpInstance;

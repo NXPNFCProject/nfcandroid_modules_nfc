@@ -611,6 +611,11 @@ void NfcAdaptation::GetVendorConfigs(
 *******************************************************************************/
 void NfcAdaptation::Initialize() {
   const char* func = "NfcAdaptation::Initialize";
+  AutoThreadMutex a(sLock);
+  if (mInitialized) {
+    LOG(INFO) << StringPrintf("%s: Already initialized", func);
+    return;
+  }
   if (sVndExtnsPresent) {
     sNfcVendorExtn->processEvent(HANDLE_NFC_ADAPTATION_INIT, HAL_NFC_STATUS_OK);
   }
@@ -869,9 +874,10 @@ uint32_t NfcAdaptation::Thread(__attribute__((unused)) uint32_t arg) {
                     (pthread_cond_t*)CondVar, (pthread_mutex_t*)CondVar);
     CondVar.wait();
   }
-
-  NfcAdaptation::GetInstance()->signal();
-
+  std::shared_ptr adapter = mpInstance.lock();
+  if (adapter) {
+    adapter->signal();
+  }
   LOG(VERBOSE) << StringPrintf("%s: exit", func);
   return 0;
 }
