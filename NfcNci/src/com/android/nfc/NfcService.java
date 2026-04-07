@@ -581,6 +581,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     @Nullable
     private final StatsdUtils mStatsdUtils;
     private final boolean mCheckDisplayStateForScreenState;
+    private boolean mSecureNfcStateChanged;
 
     private INfcVendorNciCallback mNfcVendorNciCallBack = null;
     private INfcOemExtensionCallback mNfcOemExtensionCallback = null;
@@ -986,6 +987,12 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         sendMessage(NfcService.MSG_RESTART_DISCOVERY, null);
     }
 
+    public boolean getAndClearSecureNfcStateChange() {
+        boolean state = mSecureNfcStateChanged;
+        mSecureNfcStateChanged = false;
+        return state;
+    }
+
     /**
      * Enable or Disable PowerSaving Mode based on flag
      */
@@ -1149,6 +1156,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
      * @param userId The user ID for which to load the settings.
      */
     private void loadSecureNfcSettings(int userId) {
+        boolean oldState = mIsSecureNfcEnabled;
         String secureNfcPreferenceKey = getSecureNfcPreferenceKeyForUser(userId);
         // Get the user-specific preference.
         // Fall back to the device's default setting if not found.
@@ -1161,6 +1169,12 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
         // Apply the newly loaded setting to the NFC controller
         mDeviceHost.setNfcSecure(mIsSecureNfcEnabled);
+
+        // Invalidate routing if Secure NFC changed
+        if (oldState != mIsSecureNfcEnabled) {
+            Log.i(TAG, "Secure NFC state changed, forcing routing refresh");
+            mSecureNfcStateChanged = true;
+        }
     }
 
     /** Returns true if NFC has user restriction set. */
@@ -6566,8 +6580,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 updatePackageCache();
                 if (DBG) Log.d(TAG, action + "mReceiver.onReceive: UserId: " + userId);
                 if (mIsHceCapable) {
-                    mCardEmulationManager.onUserSwitched(getUserId());
                     loadSecureNfcSettings(userId);
+                    mCardEmulationManager.onUserSwitched(getUserId());
                 }
 
                 mNfcInjector.onUserSwitched();
