@@ -312,6 +312,25 @@ public class RegisteredServicesCache {
                         String pkg = uri != null ? uri.getSchemeSpecificPart() : null;
                         Log.d(TAG, "onReceive: action=" + action + ", pkg=" + pkg);
                     }
+                    if (Intent.ACTION_PACKAGE_CHANGED.equals(action)
+                            || Intent.ACTION_PACKAGE_ADDED.equals(action)
+                            || Intent.ACTION_PACKAGE_REPLACED.equals(action)) {
+
+                        // Get old + new services for this user
+                        List<ApduServiceInfo> oldList = getServices(userId);
+                        List<ApduServiceInfo> newList =
+                                getInstalledServices(userId /* existing method */);
+
+                        if (oldList != null && newList != null
+                                && oldList.size() == newList.size()
+                                && oldList.containsAll(newList)) {
+                            if (DEBUG) {
+                                Log.d(TAG,
+                                        "onReceive: CE services unchanged → skipping invalidateCache()");
+                            }
+                            return;
+                        }
+                    }
                     if (Intent.ACTION_PACKAGE_REMOVED.equals(action)) {
                         invalidateCache(UserHandle.
                                 getUserHandleForUid(uid).getIdentifier(), true);
