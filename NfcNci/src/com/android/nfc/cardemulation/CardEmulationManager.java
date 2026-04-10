@@ -79,6 +79,7 @@ import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import android.util.SparseArray;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -176,6 +177,9 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
 
     private boolean mIsEuiccCapable;
     private final NfcPermissions mNfcPermissions;
+
+    private final SparseArray<List<ExitFrame>> mLastExitFramesPerUser =
+        new SparseArray<>();
 
     // TODO: Move this object instantiation and dependencies to NfcInjector.
     public CardEmulationManager(Context context, NfcInjector nfcInjector,
@@ -418,6 +422,8 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         mT3tIdentifiersCache.onUserSwitched();
         mEnabledNfcFServices.onUserSwitched(userId);
         mNfcFServicesCache.onUserSwitched();
+        //clearing firmware exit frame cache.
+        mLastExitFramesPerUser.clear();
     }
 
     public void migrateSettingsFilesFromCe(Context ceContext) {
@@ -1996,6 +2002,16 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
                 .filter(Objects::nonNull)
                 .limit(nfcService.getNumberOfFirmwareExitFramesSupported())
                 .collect(Collectors.toList());
+
+        List<ExitFrame> lastFrames = mLastExitFramesPerUser.get(userId);
+        if (lastFrames != null && lastFrames.equals(exitFrames)) {
+            Log.d(TAG, "Firmware exit frames unchanged, skipping FW update");
+            return;
+        }
+
+        // Update cache BEFORE programming firmware
+        mLastExitFramesPerUser.put(userId, exitFrames);
+
         Log.d(TAG, "updateFirmwareExitFramesForWalletRole: " + exitFrames.size() + " frames");
         nfcService.setFirmwareExitFrameTable(exitFrames, FIRMWARE_EXIT_FRAME_TIMEOUT_MS);
     }
