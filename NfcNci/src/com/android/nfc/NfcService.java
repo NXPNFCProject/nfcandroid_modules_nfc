@@ -2714,10 +2714,6 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
         @Override
         public boolean isPowerSavingModeSupported() {
-            if (!NativeNfcManager.getInstance().isPowerSavingModeSupported()) {
-                Log.e(TAG, "PowerSavingMode is not Supported");
-                return false;
-            }
             synchronized (NfcService.this) {
                 NfcPermissions.enforceUserPermissions(mContext);
                 return mDeviceHost.isPowerSavingModeSupported();
