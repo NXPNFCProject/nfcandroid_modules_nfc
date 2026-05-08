@@ -2843,8 +2843,7 @@ static void nfcManager_resetDiscoveryTech(JNIEnv* e, jobject o) {
 static void ncfManager_nativeEnableVendorNciNotifications(JNIEnv* env,
                                                           jobject o,
                                                           jboolean enable) {
-  if (sIsShuttingDown || sIsRecovering || sIsDisabling || !sIsNfaEnabled)
-    return;
+  if (sIsShuttingDown) return;
   sEnableVendorNciNotifications = (enable == JNI_TRUE);
 }
 
