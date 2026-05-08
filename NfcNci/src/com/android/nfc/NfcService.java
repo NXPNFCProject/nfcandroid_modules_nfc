@@ -5694,6 +5694,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                         && respData[respData.length - 1] == 0x00) {
                                     Log.d(TAG, "Gesture Exchange secondary AID exists, "
                                             + "skipping ndef read");
+                                    synchronized (NfcService.this) {
+                                        mPollDelayCount = 0;
+                                        mReadErrorCount = 0;
+                                    }
                                     if (SdkLevel.isAtLeastC()
                                             && mNfcGestureExchangeCallback != null) {
                                         try {
@@ -5733,6 +5737,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                             if (respData[respData.length - 2] == (byte) 0x90
                                     && respData[respData.length - 1] == 0x00) {
                                 Log.d(TAG, "Gesture Exchange AID exists, skipping ndef read");
+                                synchronized (NfcService.this) {
+                                    mPollDelayCount = 0;
+                                    mReadErrorCount = 0;
+                                }
                                 if (SdkLevel.isAtLeastC()
                                         && mNfcGestureExchangeCallback != null) {
                                     try {
