@@ -232,8 +232,12 @@ class NfcClientCallback : public INfcClientCallback {
       ::android::hardware::nfc::V1_1::NfcEvent event,
       ::android::hardware::nfc::V1_0::NfcStatus event_status) override {
     if (sVndExtnsPresent) {
-      sNfcVendorExtn->processEvent((uint8_t)event,
-                                   (tHAL_NFC_STATUS)event_status);
+      if (sNfcVendorExtn->processEvent((uint8_t)event,
+                                   (tHAL_NFC_STATUS)event_status)) {
+        // If true to be handled only in extension,
+        // otherwise processed in libNfc
+        return Void();
+      }
     }
     mEventCallback((uint8_t)event, (tHAL_NFC_STATUS)event_status);
     return Void();
@@ -242,8 +246,12 @@ class NfcClientCallback : public INfcClientCallback {
       ::android::hardware::nfc::V1_0::NfcEvent event,
       ::android::hardware::nfc::V1_0::NfcStatus event_status) override {
     if (sVndExtnsPresent) {
-      sNfcVendorExtn->processEvent((uint8_t)event,
-                                   (tHAL_NFC_STATUS)event_status);
+      if (sNfcVendorExtn->processEvent((uint8_t)event,
+                                   (tHAL_NFC_STATUS)event_status)) {
+        // If true to be handled only in extension,
+        // otherwise processed in libNfc
+        return Void();
+      }
     }
     mEventCallback((uint8_t)event, (tHAL_NFC_STATUS)event_status);
     return Void();
