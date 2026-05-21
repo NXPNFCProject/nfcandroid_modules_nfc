@@ -22,4 +22,5 @@ pub mod message;
 pub mod packets;
 pub mod state;
 
+pub(crate) mod capabilities;
 pub(crate) mod hal;
