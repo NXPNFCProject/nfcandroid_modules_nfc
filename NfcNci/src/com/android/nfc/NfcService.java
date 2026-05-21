@@ -595,6 +595,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     private INfcOemExtensionCallback mNfcOemExtensionCallback = null;
     private IReaderCallback mNfcGestureExchangeCallback = null;
     private boolean mGestureTagConnected = false;
+    private String mGestureLayerPackageName = null;
 
     private final DisplayListener mDisplayListener = new DisplayListener() {
         @Override
@@ -641,6 +642,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     public String getT4tNfceeAid() {
         byte[] t4tNfceeAid = mDeviceHost.getT4tNfceeAid();
         return t4tNfceeAid != null ? HexFormat.of().formatHex(t4tNfceeAid).toUpperCase() : null;
+    }
+
+    public String getGestureLayerPackageName() {
+        return mGestureLayerPackageName;
     }
 
     @Override
@@ -3867,6 +3872,11 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 if (DBG) Log.i(TAG, "registerGestureExchangeCallback");
                 NfcPermissions.enforceGestureExchangePermissions(mContext);
                 mNfcGestureExchangeCallback = callback;
+                int callingUid = Binder.getCallingUid();
+                String[] packages = mContext.getPackageManager().getPackagesForUid(callingUid);
+                if (packages != null && packages.length > 0) {
+                    mGestureLayerPackageName = packages[0];
+                }
             }
         }
 
@@ -5618,6 +5628,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                         break;
                     if (DBG) Log.d(TAG, "Tag detected, notifying applications");
 
+                    if (mCardEmulationManager != null) {
+                        mCardEmulationManager.onTagDiscovered();
+                    }
+
                     clearAppInactivityDetectionContext();
 
                     TagEndpoint tag = (TagEndpoint) msg.obj;
@@ -5639,6 +5653,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                     clearAppInactivityDetectionContext();
                                     executeOemOnTagConnectedCallback(false);
                                     executeReaderModeOnTagLostCallback();
+                                    if (mCardEmulationManager != null) {
+                                        mCardEmulationManager.onTagDisconnected();
+                                    }
                                     applyRouting(false);
                                 }
                             };
