@@ -972,14 +972,16 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
         try {
             if (mNfcOemExtensionCallback != null) {
-                mNfcOemExtensionCallback.onRfDiscoveryStarted(mRfDiscoveryStarted);
+                mNfcOemExtensionCallback.onRfDiscoveryStarted(isDiscoveryStarted);
             }
         } catch (RemoteException e) {
             Log.e(TAG, "onRfDiscoveryEvent: e=", e);
         }
-        if (!isDiscoveryStarted) {
-            StopPresenceChecking(false);
-        }
+        mHandler.post(() -> {
+            if (!isDiscoveryStarted) {
+                StopPresenceChecking(false);
+            }
+        });
     }
 
     @Override
@@ -1082,9 +1084,11 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     public void onTagRfDiscovered(boolean discovered) {
         Log.d(TAG, "onTagRfDiscovered: " + discovered);
         executeOemOnTagConnectedCallback(discovered);
-        if(!discovered){
-            StopPresenceChecking(false);
-        }
+        mHandler.post(() -> {
+            if (!discovered) {
+                StopPresenceChecking(false);
+            }
+        });
     }
 
     final class ReaderModeParams {
@@ -2432,7 +2436,11 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 resetReaderModeParams();
             }
             if (mDiscoveryTechParams != null && mDiscoveryTechParams.uid == uid) {
-                mDiscoveryTechParams.binder.unlinkToDeath(mDiscoveryTechDeathRecipient, 0);
+                try {
+                    mDiscoveryTechParams.binder.unlinkToDeath(mDiscoveryTechDeathRecipient, 0);
+                } catch (NoSuchElementException e) {
+                    // ignore
+                }
                 mDeviceHost.resetDiscoveryTech();
                 mDiscoveryTechParams = null;
                 if (isNfcEnabled()) {
@@ -2695,10 +2703,15 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
 
         private String getWalletRoleHolder(UserHandle user) {
-            RoleManager roleManager = mContext.createContextAsUser(user, 0)
-                    .getSystemService(RoleManager.class);
-            List<String> roleHolders = roleManager.getRoleHolders(RoleManager.ROLE_WALLET);
-            return roleHolders.isEmpty() ? null : roleHolders.get(0);
+            try {
+                RoleManager roleManager = mContext.createContextAsUser(user, 0)
+                        .getSystemService(RoleManager.class);
+                List<String> roleHolders = roleManager.getRoleHolders(RoleManager.ROLE_WALLET);
+                return roleHolders.isEmpty() ? null : roleHolders.get(0);
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "getWalletRoleHolder: Could not create user context", e);
+                return null;
+            }
         }
 
         @Override
@@ -3081,15 +3094,23 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                         listenTech == NfcAdapter.FLAG_USE_ALL_TECH &&
                         mDiscoveryTechParams != null) {
                     try {
-                        binder.unlinkToDeath(mDiscoveryTechDeathRecipient, 0);
-                        mDeviceHost.resetDiscoveryTech();
-                        mDiscoveryTechParams = null;
+                        mDiscoveryTechParams.binder.unlinkToDeath(mDiscoveryTechDeathRecipient, 0);
                     } catch (NoSuchElementException e) {
                         Log.e(TAG, "handleTemporaryTechnologyUpdate: "
                                 + "Change Tech Binder was never registered");
                     }
+                    mDeviceHost.resetDiscoveryTech();
+                    mDiscoveryTechParams = null;
                 } else if (!(pollTech == NfcAdapter.FLAG_USE_ALL_TECH
                         && listenTech == NfcAdapter.FLAG_USE_ALL_TECH)) {
+                    if (mDiscoveryTechParams != null) {
+                        try {
+                            mDiscoveryTechParams.binder.unlinkToDeath(
+                                    mDiscoveryTechDeathRecipient, 0);
+                        } catch (NoSuchElementException e) {
+                            // ignore
+                        }
+                    }
                     if ((pollTech & NfcAdapter.FLAG_READER_KEEP) != 0) {
                         pollTech = getNfcPollTech();
                     } else {
@@ -6063,7 +6084,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 return null;
             }
             int aidLen = aidStr.length() / 2;
-            byte[] selectCmd = new byte[5 + aidLen]; // 5 bytes for APDU header + AID payload
+            byte[] selectCmd = new byte[6 + aidLen]; // 5 bytes APDU hdr + AID + 1 byte Le
 
             // Set standard APDU Header
             selectCmd[0] = (byte) 0x00; // CLA
@@ -6076,6 +6097,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 selectCmd[5 + (i / 2)] = (byte) ((Character.digit(aidStr.charAt(i), 16) << 4)
                         + Character.digit(aidStr.charAt(i + 1), 16));
             }
+            selectCmd[5 + aidLen] = (byte) 0x00; // Le
 
             return selectCmd;
         }
