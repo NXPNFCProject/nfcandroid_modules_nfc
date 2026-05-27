@@ -121,6 +121,7 @@ jmethodID gCachedNfcManagerOnRestartRfDiscovery;
 jmethodID gCachedNfcManagerOnObserveModeDisabledInFirmware;
 jmethodID gCachedNfcManagerOnObserveModeEnabledInFirmware;
 jmethodID gCachedNfcManagerNotifyEndpointRemoved;
+jmethodID gCachedNfcManagerOnDisabledNfcees;
 
 const char* gNativeNfcTagClassName = "com/android/nfc/dhimpl/NativeNfcTag";
 const char* gNativeNfcManagerClassName =
@@ -877,6 +878,9 @@ static jboolean nfcManager_initNativeStruc(JNIEnv* e, jobject o) {
 
   gCachedNfcManagerOnObserveModeEnabledInFirmware =
       e->GetMethodID(cls.get(), "onObserveModeEnabledInFirmware", "()V");
+
+  gCachedNfcManagerOnDisabledNfcees =
+      e->GetMethodID(cls.get(), "onDisabledNfcees", "()V");
 
   if (nfc_jni_cache_object(e, gNativeNfcTagClassName, &(nat->cached_NfcTag)) ==
       -1) {
@@ -2857,6 +2861,22 @@ static jobject nfcManager_dofetchActiveNfceeList(JNIEnv* e, jobject o) {
   return NfceeManager::getInstance().getActiveNfceeList(e);
 }
 
+static void nfcmanager_doAddNfcee(JNIEnv* e, jobject o) {
+  LOG(DEBUG) << StringPrintf("%s : enter", __func__);
+  if (sIsShuttingDown || sIsRecovering || sIsDisabling || !sIsNfaEnabled)
+    return;
+  return NfceeManager::getInstance().addNfcee();
+}
+
+static void nfcmanager_doDisableNfcees(JNIEnv* e, jobject o, jint simType) {
+  LOG(DEBUG) << StringPrintf("%s : enter", __func__);
+  if (sIsShuttingDown || sIsRecovering || sIsDisabling || !sIsNfaEnabled)
+    return;
+  RoutingManager::getInstance().disableNfcees(simType);
+  e->CallVoidMethod(o, android::gCachedNfcManagerOnDisabledNfcees);
+  return;
+}
+
 static jobject nfcManager_nativeSendRawVendorCmd(JNIEnv* env, jobject o,
                                                  jint mt, jint gid, jint oid,
                                                  jbyteArray payload) {
@@ -3139,6 +3159,8 @@ static JNINativeMethod gMethods[] = {
     {"doRestartRfDiscovery", "()V", (void*)nfcManager_restartRfDiscovery},
     {"setNciConfig", "(I[BIZ)V", (void*)nfcManager_setNciConfig},
     {"getRfDiscoverConfig", "()[B", (void*)nfcManager_doGetRfDiscoverConfig},
+    {"disableNfcees", "(I)V", (void*)nfcmanager_doDisableNfcees},
+    {"addNfcee", "()V", (void*)nfcmanager_doAddNfcee},
     {"doSetDefaultFrame", "([B)V", (void*)nfcManager_doSetDefaultFrame},
 };
 

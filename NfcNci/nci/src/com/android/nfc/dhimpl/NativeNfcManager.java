@@ -789,4 +789,14 @@ public class NativeNfcManager implements DeviceHost {
     public void onRestartRfDiscovery() {
         mListener.onRestartRfDiscovery();
     }
+
+    @Override
+    public native void addNfcee();
+
+    @Override
+    public native void disableNfcees(int simType);
+
+    private void onDisabledNfcees() {
+        mListener.onDisabledNfcees();
+    }
 }
