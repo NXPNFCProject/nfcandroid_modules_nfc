@@ -26,7 +26,6 @@ import android.annotation.TargetApi;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.KeyguardManager;
-import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledSince;
 import android.content.ComponentName;
@@ -94,7 +93,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
 /**
- * TODO(b/479895625): Remove the {@link Flags#allowMultipleHceBindings()} check from the codebase.
+ * HostEmulationManager manages the card emulation state machine.
  */
 public class HostEmulationManager {
     static final String TAG = "NfcHostEmulationManager";
@@ -171,10 +170,6 @@ public class HostEmulationManager {
 
     // All variables below protected by mLock
 
-    // Variables below are for a non-payment service,
-    // that is typically only bound in the STATE_XFER state.
-    Messenger mService;
-
     static class HostEmulationConnection {
         @UserIdInt int mUserId;
         ComponentName mComponentName;
@@ -207,9 +202,6 @@ public class HostEmulationManager {
 
     Map<ComponentNameAndUser, HostEmulationConnection> mComponentNameToConnectionsMap =
             new HashMap<>();
-    boolean mServiceBound = false;
-    ComponentName mServiceName = null;
-    @UserIdInt int mServiceUserId; // The UserId of the non-payment service
     ArrayList<PollingFrame> mPendingPollingLoopFrames = null;
     ArrayList<PollingFrame> mUnprocessedPollingFrames = null;
     Map<ComponentName, ArrayList<PollingFrame>> mPollingFramesToSend = null;
@@ -283,7 +275,7 @@ public class HostEmulationManager {
         Map<ComponentNameAndUser, HostEmulationConnection> retainedConnections =
                 new HashMap<>();
         mComponentNameToConnectionsMap.keySet().forEach((key) -> {
-            if (!preferredNameAndUser.equals(key)) {
+            if (preferredNameAndUser == null || !preferredNameAndUser.equals(key)) {
                 HostEmulationConnection connection =
                         mComponentNameToConnectionsMap.get(key);
                 if (connection.mMessenger != null) {
@@ -385,9 +377,7 @@ public class HostEmulationManager {
         mDeviceConfig = nfcInjector.getDeviceConfigFacade();
         mScreenStateHelper = nfcInjector.getScreenStateHelper();
 
-        if (isMultipleBindingSupported()) {
-            mHandler.postDelayed(mUnbindInactiveServicesRunnable, UNBIND_SERVICES_DELAY_MS);
-        }
+        mHandler.postDelayed(mUnbindInactiveServicesRunnable, UNBIND_SERVICES_DELAY_MS);
     }
 
     public void setOemExtension(@Nullable INfcOemExtensionCallback nfcOemExtensionCallback) {
@@ -679,10 +669,8 @@ public class HostEmulationManager {
 
     void rescheduleInactivityChecks() {
         mHandler.removeCallbacks(mReturnToIdleStateRunnable);
-        if (isMultipleBindingSupported()) {
-            mHandler.removeCallbacks(mUnbindInactiveServicesRunnable);
-            mHandler.postDelayed(mUnbindInactiveServicesRunnable, UNBIND_SERVICES_DELAY_MS);
-        }
+        mHandler.removeCallbacks(mUnbindInactiveServicesRunnable);
+        mHandler.postDelayed(mUnbindInactiveServicesRunnable, UNBIND_SERVICES_DELAY_MS);
     }
 
     private void setPollingLoopStateLocked(PollingLoopState state) {
@@ -1421,16 +1409,7 @@ public class HostEmulationManager {
                     + "payment service but is not, binding now");
             bindPaymentServiceLocked(userId, preferredPaymentServiceName);
             return null;
-        } else if (!isMultipleBindingSupported()
-                && mServiceName != null
-                && mServiceName.equals(service)
-                && mServiceUserId == userId) {
-            if (VDBG) {
-                Log.d(TAG, "bindServiceIfNeededLocked: Service already bound as regular service");
-            }
-            return mService;
-        } else if (isMultipleBindingSupported()
-                && mComponentNameToConnectionsMap.containsKey(newServiceAndUser)
+        } else if (mComponentNameToConnectionsMap.containsKey(newServiceAndUser)
                 && mComponentNameToConnectionsMap.get(newServiceAndUser).mMessenger != null) {
             if (VDBG) {
                 Log.d(TAG, "bindServiceIfNeededLocked: Service" + service
@@ -1450,13 +1429,10 @@ public class HostEmulationManager {
             Intent aidIntent = new Intent(HostApduService.SERVICE_INTERFACE);
             aidIntent.setComponent(service);
             try {
-                ServiceConnection connection = mConnection;
-                if (isMultipleBindingSupported()) {
-                    connection = new HostEmulationServiceConnection(userId);
-                    mComponentNameToConnectionsMap.put(
-                        new ComponentNameAndUser(userId, service),
-                        new HostEmulationConnection(userId, service, connection));
-                }
+                ServiceConnection connection = new HostEmulationServiceConnection(userId);
+                mComponentNameToConnectionsMap.put(
+                    new ComponentNameAndUser(userId, service),
+                    new HostEmulationConnection(userId, service, connection));
                 boolean serviceBound =
                         mContext.bindServiceAsUser(
                                 aidIntent,
@@ -1464,17 +1440,12 @@ public class HostEmulationManager {
                                 Context.BIND_AUTO_CREATE
                                         | Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS,
                                 UserHandle.of(userId));
-                if (!isMultipleBindingSupported()) {
-                    mServiceBound = serviceBound;
-                }
                 if (!serviceBound) {
                     if (nfcHceLatencyEvents()) {
                         Trace.endAsyncSection(EVENT_HCE_BIND_SERVICE, 0);
                     }
                     mContext.unbindService(connection);
                     Log.e(TAG, "bindServiceIfNeededLocked: Could not bind service");
-                } else {
-                    mServiceUserId = userId;
                 }
             } catch (SecurityException e) {
                 if (nfcHceLatencyEvents()) {
@@ -1511,18 +1482,13 @@ public class HostEmulationManager {
                 mActiveServiceName = mPaymentServiceName;
                 mActiveServiceUserId = mPaymentServiceUserId;
             } else {
-                if (isMultipleBindingSupported()) {
-                    for (Map.Entry<ComponentNameAndUser, HostEmulationConnection> entry :
+                for (Map.Entry<ComponentNameAndUser, HostEmulationConnection> entry :
                         mComponentNameToConnectionsMap.entrySet()) {
-                        if (service.equals(entry.getValue().mMessenger)) {
-                            mActiveServiceName = entry.getKey().getComponentName();
-                            mActiveServiceUserId = entry.getKey().getUserId();
-                            break;
-                        }
+                    if (service.equals(entry.getValue().mMessenger)) {
+                        mActiveServiceName = entry.getKey().getComponentName();
+                        mActiveServiceUserId = entry.getKey().getUserId();
+                        break;
                     }
-                } else {
-                    mActiveServiceName = mServiceName;
-                    mActiveServiceUserId = mServiceUserId;
                 }
             }
         }
@@ -1556,16 +1522,19 @@ public class HostEmulationManager {
     void sendPollingFramesToServiceLocked(Messenger service,
             ArrayList<PollingFrame> pollingFrames) {
         if (!Objects.equals(service, mActiveService)) {
-            if (!isMultipleBindingSupported()) {
-                sendDeactivateToActiveServiceLocked(HostApduService.DEACTIVATION_DESELECTED);
-            }
             mActiveService = service;
             if (service.equals(mPaymentService)) {
                 mActiveServiceName = mPaymentServiceName;
                 mActiveServiceUserId = mPaymentServiceUserId;
             } else {
-                mActiveServiceName = mServiceName;
-                mActiveServiceUserId = mServiceUserId;
+                for (Map.Entry<ComponentNameAndUser, HostEmulationConnection> entry :
+                        mComponentNameToConnectionsMap.entrySet()) {
+                    if (service.equals(entry.getValue().mMessenger)) {
+                        mActiveServiceName = entry.getKey().getComponentName();
+                        mActiveServiceUserId = entry.getKey().getUserId();
+                        break;
+                    }
+                }
             }
         }
         Message msg = Message.obtain(null, HostApduService.MSG_POLLING_LOOP);
@@ -1613,10 +1582,8 @@ public class HostEmulationManager {
             Log.d(TAG, "unbindPaymentServiceLocked: " + mPaymentServiceName);
             try {
                 mContext.unbindService(mPaymentConnection);
-                if (isMultipleBindingSupported()) {
-                    mComponentNameToConnectionsMap.remove(
-                        new ComponentNameAndUser(mPaymentServiceUserId, mPaymentServiceName));
-                }
+                mComponentNameToConnectionsMap.remove(
+                    new ComponentNameAndUser(mPaymentServiceUserId, mPaymentServiceName));
             } catch (Exception e) {
                 Log.w(TAG, "unbindPaymentServiceLocked: Failed to unbind: " + mPaymentServiceName,
                         e);
@@ -1639,11 +1606,9 @@ public class HostEmulationManager {
         Intent intent = new Intent(HostApduService.SERVICE_INTERFACE);
         intent.setComponent(serviceName);
         try {
-            if (isMultipleBindingSupported()) {
-                mComponentNameToConnectionsMap.put(
-                        new ComponentNameAndUser(userId, serviceName),
-                        new HostEmulationConnection(userId, serviceName, mPaymentConnection));
-            }
+            mComponentNameToConnectionsMap.put(
+                    new ComponentNameAndUser(userId, serviceName),
+                    new HostEmulationConnection(userId, serviceName, mPaymentConnection));
             if (mContext.bindServiceAsUser(intent, mPaymentConnection,
                     Context.BIND_AUTO_CREATE | Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS,
                     UserHandle.of(userId))) {
@@ -1685,37 +1650,10 @@ public class HostEmulationManager {
      * invocation which is only triggered when the next NFC transaction occurs.
      */
     void unbindServiceIfNeededLocked(boolean force) {
-        if (isMultipleBindingSupported()) {
-            if (force) {
-                unbindInactiveServicesLocked();
-                return;
-            }
-            if (mServiceName == null
-                    || CompatChanges.isChangeEnabled(
-                        DONT_IMMEDIATELY_UNBIND_SERVICES,
-                        mServiceName.getPackageName(),
-                        UserHandle.of(mServiceUserId))) {
-                return;
-            }
-            if (mServiceName != null) {
-                mComponentNameToConnectionsMap.remove(
-                        new ComponentNameAndUser(mServiceUserId, mServiceName));
-            }
+        if (force) {
+            unbindInactiveServicesLocked();
+            return;
         }
-
-        if (mServiceBound) {
-            Log.d(TAG, "unbindServiceIfNeededLocked: service " + mServiceName);
-            try {
-                mContext.unbindService(mConnection);
-            } catch (Exception e) {
-                Log.w(TAG, "unbindServiceIfNeededLocked: Failed to unbind " + mServiceName, e);
-            }
-            mServiceBound = false;
-        }
-
-        mService = null;
-        mServiceName = null;
-        mServiceUserId = -1;
     }
 
     void launchTapAgain(ApduServiceInfo service, String category) {
@@ -1847,18 +1785,16 @@ public class HostEmulationManager {
                 mPaymentServiceName = name;
                 mPaymentService = new Messenger(service);
                 paymentServiceName = mPaymentServiceName;
-                if (isMultipleBindingSupported()) {
-                    if (mComponentNameToConnectionsMap.containsKey(
+                if (mComponentNameToConnectionsMap.containsKey(
                         new ComponentNameAndUser(mPaymentServiceUserId, name))) {
-                            mComponentNameToConnectionsMap.get(
+                    mComponentNameToConnectionsMap.get(
                             new ComponentNameAndUser(mPaymentServiceUserId, name)).mMessenger =
                             mPaymentService;
-                    } else {
-                        mComponentNameToConnectionsMap.put(
+                } else {
+                    mComponentNameToConnectionsMap.put(
                             new ComponentNameAndUser(mPaymentServiceUserId, name),
                             new HostEmulationConnection(mPaymentServiceUserId, name,
                                     this, mPaymentService));
-                    }
                 }
                 Log.i(TAG, "onServiceConnected: Payment service bound: " + name);
                 if (nfcHceLatencyEvents()) {
@@ -1896,11 +1832,9 @@ public class HostEmulationManager {
             Log.i(TAG, "onServiceDisconnected: " + name);
             ComponentName paymentServiceName = new ComponentName("", "");
             synchronized (mLock) {
-                if (isMultipleBindingSupported()) {
-                    ComponentNameAndUser nameAndUser =
-                            new ComponentNameAndUser(mPaymentServiceUserId, name);
-                    mComponentNameToConnectionsMap.remove(nameAndUser);
-                }
+                ComponentNameAndUser nameAndUser =
+                        new ComponentNameAndUser(mPaymentServiceUserId, name);
+                mComponentNameToConnectionsMap.remove(nameAndUser);
                 if (mPaymentServiceName != null) paymentServiceName = mPaymentServiceName;
                 mPaymentService = null;
                 mPaymentServiceName = null;
@@ -2007,18 +1941,12 @@ public class HostEmulationManager {
                     return;
                 }
                 Messenger messenger = new Messenger(service);
-                if (isMultipleBindingSupported()) {
-                    ComponentNameAndUser key = new ComponentNameAndUser(mUserId, name);
-                    if (mComponentNameToConnectionsMap.containsKey(key)) {
-                        mComponentNameToConnectionsMap.get(key).mMessenger = messenger;
-                    } else {
-                        mComponentNameToConnectionsMap.put(key,
-                            new HostEmulationConnection(mUserId, name, this, messenger));
-                    }
+                ComponentNameAndUser key = new ComponentNameAndUser(mUserId, name);
+                if (mComponentNameToConnectionsMap.containsKey(key)) {
+                    mComponentNameToConnectionsMap.get(key).mMessenger = messenger;
                 } else {
-                    mService = messenger;
-                    mServiceName = name;
-                    mServiceBound = true;
+                    mComponentNameToConnectionsMap.put(key,
+                        new HostEmulationConnection(mUserId, name, this, messenger));
                 }
 
                 if (nfcHceLatencyEvents()) {
@@ -2066,14 +1994,8 @@ public class HostEmulationManager {
         public void onServiceDisconnected(ComponentName name) {
             synchronized (mLock) {
                 Log.d(TAG, "onServiceDisconnected: unbound: " + name);
-                if (isMultipleBindingSupported()) {
-                    ComponentNameAndUser nameAndUser = new ComponentNameAndUser(mUserId, name);
-                    mComponentNameToConnectionsMap.remove(nameAndUser);
-                } else {
-                    mService = null;
-                    mServiceName = null;
-                    mServiceBound = false;
-                }
+                ComponentNameAndUser nameAndUser = new ComponentNameAndUser(mUserId, name);
+                mComponentNameToConnectionsMap.remove(nameAndUser);
             }
         }
 
@@ -2189,14 +2111,12 @@ public class HostEmulationManager {
         if (mPaymentServiceBound) {
             pw.println("    payment: " + mPaymentServiceName);
         }
-        if (isMultipleBindingSupported() && !mComponentNameToConnectionsMap.isEmpty()) {
+        if (!mComponentNameToConnectionsMap.isEmpty()) {
             pw.println("    others: ");
             for (Map.Entry<ComponentNameAndUser, HostEmulationConnection> entry :
                mComponentNameToConnectionsMap.entrySet()) {
                 pw.println("            " + entry.getKey());
             }
-        } else if (mServiceBound) {
-            pw.println("    other: " + mServiceName);
         }
     }
 
@@ -2215,14 +2135,10 @@ public class HostEmulationManager {
                     mPaymentServiceName, proto, HostEmulationManagerProto.PAYMENT_SERVICE_NAME);
         }
         // TODO make this a repeated field and return all the services
-        if (mServiceBound) {
+        if (mActiveServiceName != null) {
             Utils.dumpDebugComponentName(
-                    mServiceName, proto, HostEmulationManagerProto.SERVICE_NAME);
+                    mActiveServiceName, proto, HostEmulationManagerProto.SERVICE_NAME);
         }
-    }
-
-    boolean isMultipleBindingSupported() {
-        return Flags.allowMultipleHceBindings();
     }
 
     @VisibleForTesting
@@ -2260,12 +2176,8 @@ public class HostEmulationManager {
 
     @VisibleForTesting
     public Boolean isServiceBounded(@UserIdInt int userId, ComponentName componentName) {
-        if (isMultipleBindingSupported()) {
-            return mComponentNameToConnectionsMap.containsKey(
-                    new ComponentNameAndUser(userId, componentName));
-        } else {
-            return mServiceBound;
-        }
+        return mComponentNameToConnectionsMap.containsKey(
+                new ComponentNameAndUser(userId, componentName));
     }
 
     @VisibleForTesting
