@@ -1305,7 +1305,8 @@ void static nfaVSCallback(uint8_t event, uint16_t param_len, uint8_t* p_param) {
                             (jint)param_len, dataJavaArray.get());
         } break;
         case NCI_ANDROID_PASSIVE_OBSERVER_SUSPENDED_NTF: {
-          LOG(INFO) << StringPrintf("%s: Observe mode suspended NTF received", __func__);
+          LOG(INFO) << StringPrintf("%s: Observe mode suspended NTF received",
+                                    __func__);
           gObserveModeEnabled = false;
           struct nfc_jni_native_data* nat = getNative(NULL, NULL);
           if (!nat) {
@@ -1337,8 +1338,8 @@ void static nfaVSCallback(uint8_t event, uint16_t param_len, uint8_t* p_param) {
                                     (jbyte*)(p_param + 6));
               if (e->ExceptionCheck()) {
                   e->ExceptionClear();
-                  LOG(ERROR) << StringPrintf(
-                    "%s: failed to fill array", __func__);
+                  LOG(ERROR)
+                      << StringPrintf("%s: failed to fill array", __func__);
                   return;
               }
           }
@@ -1348,7 +1349,8 @@ void static nfaVSCallback(uint8_t event, uint16_t param_len, uint8_t* p_param) {
           return;
         } break;
         case NCI_ANDROID_PASSIVE_OBSERVER_RESUMED_NTF: {
-          LOG(INFO) << StringPrintf("%s: Observe mode resumed NTF received", __func__);
+          LOG(INFO) << StringPrintf("%s: Observe mode resumed NTF received",
+                                    __func__);
           gObserveModeEnabled = true;
           struct nfc_jni_native_data *nat = getNative(NULL, NULL);
           if (!nat) {
