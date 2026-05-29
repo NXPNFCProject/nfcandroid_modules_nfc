@@ -217,6 +217,7 @@ static int sPrevScreenStateMask = NFA_SCREEN_STATE_UNKNOWN;
 bool gIsDtaEnabled = false;
 static bool gObserveModeEnabled = false;
 static int gPartialInitMode = ENABLE_MODE_DEFAULT;
+static int16_t sMaxPollingWaitTime = DEFAULT_MAX_POLLING_WAIT_TIME;
 Mutex gMutexConfig;
 /////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////
@@ -251,6 +252,12 @@ void initializeDisableAlwaysOnNfceePowerAndLinkConf() {
 
   LOG(DEBUG) << __func__ << ": Always on set NFCEE_POWER_AND_LINK_CONF="
              << disable_always_on_nfcee_power_and_link_conf;
+}
+
+void initializeMaxPollingWaitTime() {
+  sMaxPollingWaitTime =
+      NfcConfig::getUnsigned(NAME_MAX_POLLING_WAIT_TIME, DEFAULT_MAX_POLLING_WAIT_TIME);
+  LOG(DEBUG) << __func__ << ": Max Polling Wait Time=" << sMaxPollingWaitTime;
 }
 
 }  // namespace
@@ -790,6 +797,7 @@ static jboolean nfcManager_initNativeStruc(JNIEnv* e, jobject o) {
   initializeRecoveryOption();
   initializeNfceePowerAndLinkConf();
   initializeDisableAlwaysOnNfceePowerAndLinkConf();
+  initializeMaxPollingWaitTime();
   LOG(DEBUG) << StringPrintf("%s: enter", __func__);
 
   nfc_jni_native_data* nat =
@@ -2098,7 +2106,10 @@ static jboolean doPartialDeinit() {
     stat = NFA_Disable(TRUE /* graceful */);
     if (stat == NFA_STATUS_OK) {
       LOG(DEBUG) << StringPrintf("%s: wait for completion", __func__);
-      sNfaDisableEvent.wait();  // wait for NFA command to finish
+      if (!sNfaDisableEvent.wait(sMaxPollingWaitTime)) {
+        LOG(ERROR) << StringPrintf(
+            "%s: NFA_Disable() timeout, keep disabling anyway", __func__);
+      }
     } else {
       LOG(ERROR) << StringPrintf("%s: fail disable; error=0x%X", __func__,
                                  stat);
@@ -2152,10 +2163,8 @@ static jboolean nfcManager_doDeinitialize(JNIEnv*, jobject) {
 
     tNFA_STATUS stat = NFA_Disable(!sIsRecovering);
     if (stat == NFA_STATUS_OK) {
-      int16_t max_polling_wait_time = NfcConfig::getUnsigned(
-          NAME_MAX_POLLING_WAIT_TIME, DEFAULT_MAX_POLLING_WAIT_TIME);
       LOG(DEBUG) << StringPrintf("%s: wait for completion", __func__);
-      if (!sNfaDisableEvent.wait(max_polling_wait_time)) {
+      if (!sNfaDisableEvent.wait(sMaxPollingWaitTime)) {
         LOG(ERROR) << StringPrintf(
             "%s: NFA_Disable() timeout, keep disabling anyway", __func__);
       }
@@ -2423,9 +2432,7 @@ static void nfcManager_doSetScreenState(JNIEnv* e, jobject o,
                                  __FUNCTION__, status);
       return;
     } else {
-      int16_t max_polling_wait_time = NfcConfig::getUnsigned(
-          NAME_MAX_POLLING_WAIT_TIME, DEFAULT_MAX_POLLING_WAIT_TIME);
-      if (!sNfaSetPowerSubState.wait(max_polling_wait_time)) {
+      if (!sNfaSetPowerSubState.wait(sMaxPollingWaitTime)) {
         LOG(ERROR) << StringPrintf(
             "%s: Wait for NFA_SetPowerSubStateForScreenState timeout",
             __func__);
@@ -2491,9 +2498,7 @@ static void nfcManager_doSetScreenState(JNIEnv* e, jobject o,
       LOG(ERROR) << StringPrintf("%s: fail enable SetScreenState; error=0x%X",
                                  __FUNCTION__, status);
     } else {
-      int16_t max_polling_wait_time = NfcConfig::getUnsigned(
-          NAME_MAX_POLLING_WAIT_TIME, DEFAULT_MAX_POLLING_WAIT_TIME);
-      if (!sNfaSetPowerSubState.wait(max_polling_wait_time)) {
+      if (!sNfaSetPowerSubState.wait(sMaxPollingWaitTime)) {
         LOG(ERROR) << StringPrintf(
             "%s: Wait for NFA_SetPowerSubStateForScreenState timeout",
             __func__);
@@ -2802,10 +2807,8 @@ static void nfcManager_setDiscoveryTech(JNIEnv* e, jobject o, jint pollTech,
 
   if (nfaStat == NFA_STATUS_OK) {
     // wait for NFA_LISTEN_DISABLED_EVT
-    int16_t max_polling_wait_time = NfcConfig::getUnsigned(
-          NAME_MAX_POLLING_WAIT_TIME, DEFAULT_MAX_POLLING_WAIT_TIME);
     LOG(DEBUG) << StringPrintf("%s: wait for completion", __func__);
-    if (!sNfaEnableDisablePollingEvent.wait(max_polling_wait_time)) {
+    if (!sNfaEnableDisablePollingEvent.wait(sMaxPollingWaitTime)) {
       LOG(ERROR) << StringPrintf("%s: wait for NFA_LISTEN_DISABLED_EVT timeout",
                                  __func__);
     }
@@ -3202,10 +3205,8 @@ void startRfDiscovery(bool isStart) {
     SyncEventGuard guard(sNfaEnableDisablePollingEvent);
     status = isStart ? NFA_StartRfDiscovery() : NFA_StopRfDiscovery();
     if (!sIsRecovering && status == NFA_STATUS_OK) {
-      int16_t max_polling_wait_time = NfcConfig::getUnsigned(
-          NAME_MAX_POLLING_WAIT_TIME, DEFAULT_MAX_POLLING_WAIT_TIME);
       LOG(DEBUG) << StringPrintf("%s: Wait for completion timeout", __func__);
-      if (!sNfaEnableDisablePollingEvent.wait(max_polling_wait_time)) {
+      if (!sNfaEnableDisablePollingEvent.wait(sMaxPollingWaitTime)) {
         LOG(ERROR) << StringPrintf(
             "%s: Wait for NFA_RF_DISCOVERY_xxxx_EVT timeout. Restart NFC "
             "service...",
