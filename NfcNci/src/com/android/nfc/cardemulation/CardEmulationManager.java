@@ -838,8 +838,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
     public void onPreferredSubscriptionChanged(int subscriptionId, boolean isActive) {
         int simType = isActive ?  getSimTypeById(subscriptionId) : TelephonyUtils.SIM_TYPE_UNKNOWN;
         Log.i(TAG, "onPreferredSubscriptionChanged: subscription_" + subscriptionId
-                + "is active(" + isActive + "), type(" + simType + ")");
-
+                + " is active(" + isActive + "), type(" + simType + ")");
         boolean isLightweightDiscoveryEnabled = mContext.getResources().getBoolean(
                         R.bool.light_weight_external_sim_discovery);
         if (isLightweightDiscoveryEnabled && mNfcEnabled) {
