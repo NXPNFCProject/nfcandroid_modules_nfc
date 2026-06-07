@@ -6783,9 +6783,11 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 mUserId = userId;
                 updatePackageCache();
                 if (DBG) Log.d(TAG, action + "mReceiver.onReceive: UserId: " + userId);
-                if (mIsHceCapable) {
-                    loadSecureNfcSettings(userId);
-                    mCardEmulationManager.onUserSwitched(getUserId());
+                synchronized (NfcService.this) {
+                    if (mIsHceCapable) {
+                        loadSecureNfcSettings(userId);
+                        mCardEmulationManager.onUserSwitched(getUserId());
+                    }
                 }
 
                 mNfcInjector.onUserSwitched();
