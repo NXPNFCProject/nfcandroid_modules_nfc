@@ -3059,7 +3059,7 @@ public final class NfcServiceTest {
         msg.obj = tagEndpoint;
 
         when(android.provider.Settings.Secure.getString(
-                any(), eq(NfcService.GESTURE_EXCHAGE_SECONDARY_AID_SETTINGS_KEY)))
+                any(), eq(NfcService.GESTURE_EXCHANGE_SECONDARY_AID_SETTINGS_KEY)))
                 .thenReturn("A00000047609");
         when(android.provider.Settings.Secure.getString(
                 any(), eq(NfcService.GESTURE_EXCHANGE_COMPONENT_SETTINGS_KEY)))
@@ -3085,7 +3085,7 @@ public final class NfcServiceTest {
         msg.obj = tagEndpoint;
 
         when(android.provider.Settings.Secure.getString(
-                any(), eq(NfcService.GESTURE_EXCHAGE_SECONDARY_AID_SETTINGS_KEY)))
+                any(), eq(NfcService.GESTURE_EXCHANGE_SECONDARY_AID_SETTINGS_KEY)))
                 .thenReturn("A00000047609");
         when(android.provider.Settings.Secure.getString(
                 any(), eq(NfcService.GESTURE_EXCHANGE_COMPONENT_SETTINGS_KEY)))
