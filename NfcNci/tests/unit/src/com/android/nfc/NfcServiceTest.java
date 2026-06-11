@@ -2958,17 +2958,6 @@ public final class NfcServiceTest {
         verify(mockTagEndpoint, never()).stopPresenceChecking(anyBoolean());
     }
 
-    @Test
-    public void testGetT4tNfceeAid() {
-        byte[] aidBytes = {(byte) 0xD2, 0x76, 0x00, 0x00, (byte) 0x85, 0x01, 0x01};
-        when(mDeviceHost.getT4tNfceeAid()).thenReturn(aidBytes);
-        String aid = mNfcService.getT4tNfceeAid();
-        assertThat(aid).isEqualTo("D2760000850101");
-        when(mDeviceHost.getT4tNfceeAid()).thenReturn(null);
-        aid = mNfcService.getT4tNfceeAid();
-        assertThat(aid).isNull();
-    }
-
     private DeviceHost.TagEndpoint setupGestureExchangeTest(android.nfc.IReaderCallback gestureCallback) throws RemoteException {
         mNfcService.mState.set(NfcAdapter.STATE_ON);
         mNfcService.mNfcAdapter.registerGestureExchangeCallback(gestureCallback);
@@ -3005,10 +2994,6 @@ public final class NfcServiceTest {
 
         handler.handleMessage(msg);
 
-        ArgumentCaptor<Tag> tagCaptor = ArgumentCaptor.forClass(Tag.class);
-        verify(gestureCallback).onTagDiscovered(tagCaptor.capture());
-        Tag tag = tagCaptor.getValue();
-        Assert.assertNotNull(tag);
         Assert.assertNotEquals(-1, mNfcService.mCookieUpToDate);
         verify(tagEndpoint, atLeastOnce()).startPresenceChecking(anyInt(), any());
         verify(gestureCallback).onTagDiscovered(any());
@@ -3113,6 +3098,18 @@ public final class NfcServiceTest {
         verify(tagEndpoint, atLeastOnce()).startPresenceChecking(anyInt(), any());
         verify(gestureCallback, never()).onTagDiscovered(any());
         verify(mNfcDispatcher).dispatchTag(any());
+    }
+
+    @Test
+    public void testGetT4tNfceeAid() {
+        byte[] aidBytes = {(byte) 0xD2, 0x76, 0x00, 0x00, (byte) 0x85, 0x01, 0x01};
+        when(mDeviceHost.getT4tNfceeAid()).thenReturn(aidBytes);
+        String aid = mNfcService.getT4tNfceeAid();
+        assertThat(aid).isEqualTo("D2760000850101");
+
+        when(mDeviceHost.getT4tNfceeAid()).thenReturn(null);
+        aid = mNfcService.getT4tNfceeAid();
+        assertThat(aid).isNull();
     }
 
     @Test

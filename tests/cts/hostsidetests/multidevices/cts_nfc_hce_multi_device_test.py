@@ -1779,6 +1779,45 @@ class CtsNfcHceMultiDeviceTestCases(base_test.BaseTestClass):
         # Reset listen tech back.
         self.emulator.nfc_emulator.resetListenTech()
 
+
+    #@CddTest(requirements = {"7.4.4/C-2-2", "7.4.4/C-1-2"})
+    def test_single_non_payment_service_with_listen_tech_poll_tech_mismatch(self):
+        """Tests successful APDU exchange between non-payment service and
+        reader does not proceed when emulator listen tech mismatches reader poll tech.
+
+        Test Steps:
+        1. Start emulator activity and set up non-payment HCE Service.
+        2. Set listen tech to Type-F on the emulator.
+        3. Start PN532 and verify transaction does not proceed.
+        4. Set listen tech to Type-A on the emulator.
+        6. Start PN532 and verify APDU exchange between reader and emulator.
+
+        Verifies:
+        1. Verifies that no APDU exchange occurs when the listen tech mismatches with poll tech.
+        2. Verifies a successful APDU exchange when no longer mismatched.
+        """
+        asserts.skip_if(int(self.emulator.adb.getprop("ro.product.first_api_level")) < 36,
+            "Tech mismatch test is only supported on Android 16+")
+        self._set_up_emulator(service_list=[_TRANSPORT_SERVICE_1],
+                              expected_service=_TRANSPORT_SERVICE_1, is_payment=False)
+        # Set listen to Type-F
+        self.emulator.nfc_emulator.setListenTech(_NFC_TECH_F_LISTEN_ON)
+
+        command_apdus, response_apdus = get_apdus(self.emulator.nfc_emulator, _TRANSPORT_SERVICE_1)
+        tag_detected, transacted = poll_and_transact(self.pn532, command_apdus[:1],
+                                                     response_apdus[:1])
+        asserts.assert_false(tag_detected, "Tag is detected unexpectedly!")
+        asserts.assert_false(transacted, "Transaction is completed unexpectedly!")
+
+        # Set listen to Type-A
+        self.emulator.nfc_emulator.setListenTech(_NFC_TECH_A_LISTEN_ON)
+        tag_detected, transacted = poll_and_transact(self.pn532, command_apdus[:1], response_apdus[:1])
+        asserts.assert_true(tag_detected, _FAILED_TAG_MSG)
+        asserts.assert_true(transacted, _FAILED_TRANSACTION_MSG)
+
+        # Reset listen tech back.
+        self.emulator.nfc_emulator.resetListenTech()
+
     def test_ndef_read(self):
         asserts.skip("Skipped due to hardware timeout flakiness (b/498085081)")
         """Tests that the Android NDEF protocol stack can successfully read a Type 4 Tag.
@@ -1882,91 +1921,6 @@ class CtsNfcHceMultiDeviceTestCases(base_test.BaseTestClass):
         # 5. Verify exception caught inside snippet
         _LOG.info("Waiting for Android to trigger or handle TagLostException...")
         lost_event = tag_lost_handler.waitAndGet("TagLostException", _NFC_TIMEOUT_SEC)
-
-        asserts.assert_is_not_none(
-            lost_event,
-            "Android failed to trigger TagLostException upon tag mute/removal."
-        )
-
-    #@CddTest(requirements = {"7.4.4/C-2-2", "7.4.4/C-1-2"})
-    def test_single_non_payment_service_with_listen_tech_poll_tech_mismatch(self):
-        """Tests successful APDU exchange between non-payment service and
-        reader does not proceed when emulator listen tech mismatches reader poll tech.
-
-        Test Steps:
-        1. Start emulator activity and set up non-payment HCE Service.
-        2. Set listen tech to Type-F on the emulator.
-        3. Start PN532 and verify transaction does not proceed.
-        4. Set listen tech to Type-A on the emulator.
-        6. Start PN532 and verify APDU exchange between reader and emulator.
-
-        Verifies:
-        1. Verifies that no APDU exchange occurs when the listen tech mismatches with poll tech.
-        2. Verifies a successful APDU exchange when no longer mismatched.
-        """
-        asserts.skip_if(int(self.emulator.adb.getprop("ro.product.first_api_level")) < 36,
-            "Tech mismatch test is only supported on Android 16+")
-        self._set_up_emulator(service_list=[_TRANSPORT_SERVICE_1],
-                              expected_service=_TRANSPORT_SERVICE_1, is_payment=False)
-        # Set listen to Type-F
-        self.emulator.nfc_emulator.setListenTech(_NFC_TECH_F_LISTEN_ON)
-
-        command_apdus, response_apdus = get_apdus(self.emulator.nfc_emulator, _TRANSPORT_SERVICE_1)
-        tag_detected, transacted = poll_and_transact(self.pn532, command_apdus[:1],
-                                                     response_apdus[:1])
-        asserts.assert_false(tag_detected, "Tag is detected unexpectedly!")
-        asserts.assert_false(transacted, "Transaction is completed unexpectedly!")
-
-        # Set listen to Type-A
-        self.emulator.nfc_emulator.setListenTech(_NFC_TECH_A_LISTEN_ON)
-        tag_detected, transacted = poll_and_transact(self.pn532, command_apdus[:1], response_apdus[:1])
-        asserts.assert_true(tag_detected, _FAILED_TAG_MSG)
-        asserts.assert_true(transacted, _FAILED_TRANSACTION_MSG)
-
-        # Reset listen tech back.
-        self.emulator.nfc_emulator.resetListenTech()
-
-    def test_pn532_tag_presence_check(self):
-        """Tests that the Android NFC stack correctly handles Tag detachment.
-
-        Test Steps:
-        1. Start PN532 activity with TagLoss stress loop flag enabled.
-        2. Enable reader mode on the emulator.
-        3. Establish emulation and serve exactly 10 APDUs sequentially.
-        4. Mute the PN532 RF field to simulate sudden tag removal.
-        5. Verify that the Android snippet caught the TagLostException.
-
-        Verifies:
-        1. The Android application layers can catch TagLostException without system crash.
-        """
-
-        # 1. Setup Activity with TagLoss Transceive Loop triggered
-        self.emulator.nfc_emulator.startPN532ActivityForTagLoss()
-
-        # 0x1 indicates NFC-A technology
-        self.emulator.nfc_emulator.enableReaderMode(0x1)
-
-        # Register handler for the loss event catch
-        tag_lost_handler = self.emulator.nfc_emulator.asyncWaitForTagLostException(
-            "TagLostException"
-        )
-
-        # 2. Establish initial emulation connection
-        tag = tag_emulator.Type4Tag()
-        _LOG.info("Establishing connection and starting reading loop...")
-
-        # 3. Serve 10 APDUs then return.
-        # Blocks sequential execution until 10 exchanges are served.
-        self.pn532.listen_and_serve_ndef(tag, max_apdu_exchanges=10)
-
-        # 4. Simulate sudden tag removal
-        _LOG.info("Muting PN532 RF modulation to simulate sudden removal...")
-        # Java-side is still waiting to transceive 11th package
-        self.pn532.mute()
-
-        # 5. Verify exception caught inside snippet
-        _LOG.info("Waiting for Android to trigger or handle TagLostException...")
-        lost_event = tag_lost_handler.waitAndGet("TagLostException", timeout=5.0)
 
         asserts.assert_is_not_none(
             lost_event,
