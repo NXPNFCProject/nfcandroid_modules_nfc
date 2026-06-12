@@ -1329,9 +1329,9 @@ void static nfaVSCallback(uint8_t event, uint16_t param_len, uint8_t* p_param) {
           }
           if (param_len <= 2) {
             LOG(ERROR) << StringPrintf(
-                 "%s: Cannot parse exit frame from "
-                 "NCI_ANDROID_PASSIVE_OBSERVER_SUSPENDED_NTF",
-                 __func__);
+                "%s: Cannot parse exit frame from "
+                "NCI_ANDROID_PASSIVE_OBSERVER_SUSPENDED_NTF",
+                __func__);
             return;
           }
           jint exit_frame_type = (jint) p_param[4];

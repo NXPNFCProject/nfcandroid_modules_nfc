@@ -58,6 +58,7 @@ import android.sysprop.NfcProperties;
 import android.telephony.SubscriptionInfo;
 import android.text.TextUtils;
 import android.util.Log;
+import android.util.SparseArray;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -81,7 +82,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-import android.util.SparseArray;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -185,7 +185,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
     private final NfcPermissions mNfcPermissions;
 
     private final SparseArray<List<ExitFrame>> mLastExitFramesPerUser =
-        new SparseArray<>();
+            new SparseArray<>();
 
     // TODO: Move this object instantiation and dependencies to NfcInjector.
     public CardEmulationManager(Context context, NfcInjector nfcInjector,
@@ -476,6 +476,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         mNfcFServicesCache.onNfcDisabled();
         mT3tIdentifiersCache.onNfcDisabled();
         mEnabledNfcFServices.onNfcDisabled();
+        mLastExitFramesPerUser.clear();
     }
 
     public void onTriggerRoutingTableUpdate() {
