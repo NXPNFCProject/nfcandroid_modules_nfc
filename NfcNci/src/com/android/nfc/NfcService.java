@@ -987,11 +987,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         } catch (RemoteException e) {
             Log.e(TAG, "onRfDiscoveryEvent: e=", e);
         }
-        mHandler.post(() -> {
-            if (!isDiscoveryStarted) {
-                StopPresenceChecking(false);
-            }
-        });
+
     }
 
     @Override
@@ -1099,11 +1095,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     public void onTagRfDiscovered(boolean discovered) {
         Log.d(TAG, "onTagRfDiscovered: " + discovered);
         executeOemOnTagConnectedCallback(discovered);
-        mHandler.post(() -> {
-            if (!discovered) {
-                StopPresenceChecking(false);
-            }
-        });
+
     }
 
     final class ReaderModeParams {
@@ -3780,7 +3772,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                     NfcService.this.setPowerSavingModeInternal(payload[1] == 0x01);
                                 } catch (Exception e) {
                                     Log.e(TAG,
-                                            "sendVendorNciMessage: Failed to set power saving mode "
+                                            "sendVendorNciMessage: "
+                                            + "Failed to set power saving mode "
                                             + e);
                                     return NCI_STATUS_FAILED;
                                 }
@@ -3807,7 +3800,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                             response.gid, response.oid, response.payload));
                                 }
                                 return Integer.valueOf(response.status);
-                             }
+                            }
                 }});
             int status = NCI_STATUS_FAILED;
             try {
@@ -5252,7 +5245,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
     }
 
-    private void StopPresenceChecking(boolean isShutdown) {
+    @VisibleForTesting
+    void StopPresenceChecking(boolean isShutdown) {
         Object[] objectValues = mObjectMap.values().toArray();
         if (!ArrayUtils.isEmpty(objectValues)) {
             // If there are some tags connected, we need to execute the callback to indicate
@@ -5672,7 +5666,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                     if (mCardEmulationManager != null) {
                         mCardEmulationManager.onTagDiscovered();
                     }
-
+                    StopPresenceChecking(true);
                     clearAppInactivityDetectionContext();
 
                     TagEndpoint tag = (TagEndpoint) msg.obj;
@@ -7043,7 +7037,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             }
             pw.println("---BEGIN: NATIVE CRASH LOG----");
             Scanner sc = new Scanner(file);
-            while(sc.hasNextLine()) {
+            while (sc.hasNextLine()) {
                 String s = sc.nextLine();
                 pw.println(s);
             }
