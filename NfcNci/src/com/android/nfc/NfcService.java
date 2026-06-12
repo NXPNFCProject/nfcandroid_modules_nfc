@@ -6119,6 +6119,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
                 case MSG_PREFERRED_SIM_CHANGED:
                     if (!isNfcEnabled()) break;
+                    if (!mPrefs.getBoolean(PREF_MIGRATE_TO_DE_COMPLETE, false)) break;
                     Log.d(TAG, "handleMessage: MSG_PREFERRED_SIM_CHANGED");
                     if (mContext.getResources().getBoolean(
                             R.bool.light_weight_external_sim_discovery)) {
@@ -6133,8 +6134,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                             e.printStackTrace();
                         }
                     } else {
-                        new EnableDisableTask().execute(TASK_DISABLE);
-                        new EnableDisableTask().execute(TASK_ENABLE);
+                        restartStack();
                     }
                     break;
                 case MSG_RESTART_DISCOVERY:
