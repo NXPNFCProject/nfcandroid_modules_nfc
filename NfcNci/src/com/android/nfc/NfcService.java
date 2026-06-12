@@ -1004,6 +1004,11 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         sendMessage(NfcService.MSG_RESTART_DISCOVERY, null);
     }
 
+    /**
+     * Gets and clears the flag indicating if the Secure NFC state has changed for the user.
+     *
+     * @return true if the Secure NFC state changed since the last check, false otherwise.
+     */
     public boolean getAndClearSecureNfcStateChange() {
         boolean state = mSecureNfcStateChanged;
         mSecureNfcStateChanged = false;
