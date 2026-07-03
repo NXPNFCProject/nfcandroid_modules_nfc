@@ -1027,7 +1027,7 @@ void NfcAdaptation::InitializeHalDeviceContext() {
 *******************************************************************************/
 void NfcAdaptation::HalInitialize() {
   const char* func = "NfcAdaptation::HalInitialize";
-  LOG(VERBOSE) << StringPrintf("%s", func);
+  LOG(VERBOSE) << func;
 }
 
 /*******************************************************************************
@@ -1042,7 +1042,7 @@ void NfcAdaptation::HalInitialize() {
 *******************************************************************************/
 void NfcAdaptation::HalTerminate() {
   const char* func = "NfcAdaptation::HalTerminate";
-  LOG(VERBOSE) << StringPrintf("%s", func);
+  LOG(VERBOSE) << func;
 }
 
 /*******************************************************************************
@@ -1103,7 +1103,7 @@ void NfcAdaptation::HalOpenInternal(tHAL_NFC_CBACK* p_hal_cback,
 void NfcAdaptation::HalOpen(tHAL_NFC_CBACK* p_hal_cback,
                             tHAL_NFC_DATA_CBACK* p_data_cback) {
   const char* func = "NfcAdaptation::HalOpen";
-  LOG(VERBOSE) << StringPrintf("%s", func);
+  LOG(VERBOSE) << func;
   std::thread([p_hal_cback, p_data_cback]() {
     HalOpenInternal(p_hal_cback, p_data_cback);
   }).detach();
@@ -1120,7 +1120,7 @@ void NfcAdaptation::HalOpen(tHAL_NFC_CBACK* p_hal_cback,
 *******************************************************************************/
 void NfcAdaptation::HalClose() {
   const char* func = "NfcAdaptation::HalClose";
-  LOG(VERBOSE) << StringPrintf("%s", func);
+  LOG(VERBOSE) << func;
   if (sVndExtnsPresent) {
     sNfcVendorExtn->processEvent(HANDLE_NFC_HAL_CLOSE, HAL_NFC_STATUS_OK);
   }
@@ -1142,7 +1142,7 @@ void NfcAdaptation::HalClose() {
 *******************************************************************************/
 void NfcAdaptation::HalWrite(uint16_t data_len, uint8_t* p_data) {
   const char* func = "NfcAdaptation::HalWrite";
-  LOG(VERBOSE) << StringPrintf("%s", func);
+  LOG(VERBOSE) << func;
 
   /* Acquire wake lock */
   acquire_wake_lock(PARTIAL_WAKE_LOCK, kNfcWakelockName);
@@ -1180,7 +1180,7 @@ void NfcAdaptation::HalWrite(uint16_t data_len, uint8_t* p_data) {
 void NfcAdaptation::HalCoreInitialized(uint16_t data_len,
                                        uint8_t* p_core_init_rsp_params) {
   const char* func = "NfcAdaptation::HalCoreInitialized";
-  LOG(VERBOSE) << StringPrintf("%s", func);
+  LOG(VERBOSE) << func;
   if (sVndExtnsPresent) {
     sNfcVendorExtn->processEvent(HANDLE_NFC_HAL_CORE_INITIALIZE,
                                  HAL_NFC_STATUS_OK);
@@ -1211,7 +1211,7 @@ void NfcAdaptation::HalCoreInitialized(uint16_t data_len,
 *******************************************************************************/
 bool NfcAdaptation::HalPrediscover() {
   const char* func = "NfcAdaptation::HalPrediscover";
-  LOG(VERBOSE) << StringPrintf("%s", func);
+  LOG(VERBOSE) << func;
   if (sVndExtnsPresent) {
     sNfcVendorExtn->processEvent(HANDLE_NFC_PRE_DISCOVER, HAL_NFC_STATUS_OK);
   }
@@ -1244,7 +1244,7 @@ bool NfcAdaptation::HalPrediscover() {
 *******************************************************************************/
 void NfcAdaptation::HalControlGranted() {
   const char* func = "NfcAdaptation::HalControlGranted";
-  LOG(VERBOSE) << StringPrintf("%s", func);
+  LOG(VERBOSE) << func;
   if (mAidlHal != nullptr) {
     if (mAidlHalVer > 1) {
       NfcAidlStatus aidl_status;
@@ -1268,7 +1268,7 @@ void NfcAdaptation::HalControlGranted() {
 *******************************************************************************/
 void NfcAdaptation::HalPowerCycle() {
   const char* func = "NfcAdaptation::HalPowerCycle";
-  LOG(VERBOSE) << StringPrintf("%s", func);
+  LOG(VERBOSE) << func;
   if (sVndExtnsPresent) {
     sNfcVendorExtn->processEvent(HANDLE_NFC_HAL_POWER_CYCLE, HAL_NFC_STATUS_OK);
   }
@@ -1290,7 +1290,7 @@ void NfcAdaptation::HalPowerCycle() {
 *******************************************************************************/
 uint8_t NfcAdaptation::HalGetMaxNfcee() {
   const char* func = "NfcAdaptation::HalGetMaxNfcee";
-  LOG(VERBOSE) << StringPrintf("%s", func);
+  LOG(VERBOSE) << func;
   if (sVndExtnsPresent) {
     sNfcVendorExtn->processEvent(HANDLE_NFC_GET_MAX_NFCEE, HAL_NFC_STATUS_OK);
   }

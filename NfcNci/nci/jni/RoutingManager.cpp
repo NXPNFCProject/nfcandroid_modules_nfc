@@ -1794,7 +1794,7 @@ void RoutingManager::clearRoutingEntry(int clearFlags) {
 void RoutingManager::setEeTechRouteUpdateRequired() {
   static const char fn[] = "RoutingManager::setEeTechRouteUpdateRequired";
 
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
 
   // Setting flag for Ee info changed so that
   // routing table can be updated
@@ -1826,7 +1826,7 @@ void RoutingManager::deinitialize() {
 *******************************************************************************/
 void RoutingManager::setEeInfoChangedFlag() {
   static const char fn[] = "RoutingManager::setEeInfoChangedFlag";
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
   sEeInfoChangedMutex.lock();
   mEeInfoChanged = true;
   sEeInfoChangedMutex.unlock();
@@ -1856,7 +1856,7 @@ bool RoutingManager::isRTUpdateOptimized() {
 *******************************************************************************/
 int RoutingManager::registerJniFunctions(JNIEnv* e) {
   static const char fn[] = "RoutingManager::registerJniFunctions";
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
   return jniRegisterNativeMethods(
       e, "com/android/nfc/cardemulation/RoutingOptionManager", sMethods,
       NELEM(sMethods));
