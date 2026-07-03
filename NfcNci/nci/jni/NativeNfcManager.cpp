@@ -1254,11 +1254,27 @@ static jint nfcManager_commitRouting(JNIEnv* e, jobject) {
 }
 
 void static nfaVSCallback(uint8_t event, uint16_t param_len, uint8_t* p_param) {
+  if (param_len > 0 && p_param == nullptr) {
+    LOG(ERROR) << StringPrintf("%s: Null parameter pointer with length %d",
+                              __func__, param_len);
+    return;
+  }
   switch (event & NCI_OID_MASK) {
     case NCI_MSG_PROP_ANDROID: {
+      if (param_len < 4) {
+        LOG(ERROR) << StringPrintf("%s: Android proprietary packet too short (len %d)",
+                                  __func__, param_len);
+        return;
+      }
       uint8_t android_sub_opcode = p_param[3];
       switch (android_sub_opcode) {
         case NCI_QUERY_ANDROID_PASSIVE_OBSERVE: {
+          if (param_len < 6) {
+            LOG(ERROR) << StringPrintf(
+                "%s: Packet truncated for NCI_QUERY_ANDROID_PASSIVE_OBSERVE (len %d)",
+                __func__, param_len);
+            return;
+          }
           gObserveModeEnabled = p_param[5];
           LOG(INFO) << StringPrintf("%s: Query Observe mode state is %s",
                                     __func__,
@@ -1269,6 +1285,11 @@ void static nfaVSCallback(uint8_t event, uint16_t param_len, uint8_t* p_param) {
         case NCI_ANDROID_PASSIVE_OBSERVE:
         case NCI_ANDROID_SET_TECH_A_POLLING_LOOP_ANNOTATION:
         case NCI_ANDROID_SET_PASSIVE_OBSERVER_EXIT_FRAME: {
+          if (param_len < 5) {
+            LOG(ERROR) << StringPrintf("%s: Packet truncated for cmd %x (len %d)",
+                                      __func__, android_sub_opcode, param_len);
+            return;
+          }
           gVSCmdStatus = p_param[4];
           LOG(INFO) << StringPrintf(
               "%s: RSP status: %x to Android proprietary cmd %x", __func__,
@@ -1277,6 +1298,11 @@ void static nfaVSCallback(uint8_t event, uint16_t param_len, uint8_t* p_param) {
           gNfaVsCommand.notifyOne();
         } break;
         case NCI_ANDROID_GET_CAPS: {
+          if (param_len < 5) {
+            LOG(ERROR) << StringPrintf("%s: Packet truncated for NCI_ANDROID_GET_CAPS (len %d)",
+                                      __func__, param_len);
+            return;
+          }
           gVSCmdStatus = p_param[4];
           SyncEventGuard guard(gNfaVsCommand);
           if (param_len > 8) {
@@ -1327,15 +1353,22 @@ void static nfaVSCallback(uint8_t event, uint16_t param_len, uint8_t* p_param) {
             LOG(ERROR) << StringPrintf("%s: jni env is null", __func__);
             return;
           }
-          if (param_len <= 2) {
+          if (param_len < 6) {
             LOG(ERROR) << StringPrintf(
-                "%s: Cannot parse exit frame from "
+                "%s: Packet truncated (len %d), cannot parse exit frame from "
                 "NCI_ANDROID_PASSIVE_OBSERVER_SUSPENDED_NTF",
-                __func__);
+                __func__, param_len);
             return;
           }
           jint exit_frame_type = (jint) p_param[4];
           uint16_t exit_frame_len = p_param[5];
+          if (param_len < 6 + exit_frame_len) {
+            LOG(ERROR) << StringPrintf(
+                "%s: Packet data truncated (len %d < %d required) in "
+                "NCI_ANDROID_PASSIVE_OBSERVER_SUSPENDED_NTF",
+                __func__, param_len, 6 + exit_frame_len);
+            return;
+          }
           ScopedLocalRef<jobject> dataJavaArray(e, e->NewByteArray(exit_frame_len));
           if (dataJavaArray.get() == NULL) {
             LOG(ERROR) << StringPrintf("%s: fail allocate array", __func__);
