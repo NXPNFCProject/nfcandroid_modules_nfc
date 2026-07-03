@@ -16,7 +16,6 @@
 
 package com.android.nfc.cardemulation;
 
-import static com.android.nfc.module.flags.Flags.nfcHceLatencyEvents;
 import static com.android.nfc.module.nonexported.flags.Flags.revertAutoDisableObserveMode;
 
 import android.annotation.FlaggedApi;
@@ -955,7 +954,7 @@ public class HostEmulationManager {
                 RE_ENABLE_OBSERVE_MODE_DELAY_MS);
         }
 
-        if (fieldOn && nfcHceLatencyEvents()) {
+        if (fieldOn) {
             mFieldOnTime = SystemClock.elapsedRealtime();
         }
         if (fieldOn) {
@@ -970,9 +969,7 @@ public class HostEmulationManager {
     public void onHostEmulationActivated() {
         Log.d(TAG, "onHostEmulationActivated");
         synchronized (mLock) {
-            if (nfcHceLatencyEvents()) {
-                Trace.beginAsyncSection(EVENT_HCE_ACTIVATED, 0);
-            }
+            Trace.beginAsyncSection(EVENT_HCE_ACTIVATED, 0);
             rescheduleInactivityChecks();
             // Since transaction has started, we should only re-enable observe mode
             // at end of the transaction (not field off because we might get field off
@@ -1316,14 +1313,12 @@ public class HostEmulationManager {
                 mStatsdUtils.logCardEmulationDeactivatedEvent();
             }
 
-            if (nfcHceLatencyEvents()) {
-                Trace.endAsyncSection(EVENT_HCE_ACTIVATED, 0);
+            Trace.endAsyncSection(EVENT_HCE_ACTIVATED, 0);
 
-                long endTime = SystemClock.elapsedRealtime();
-                long tapDuration = endTime - mFieldOnTime;
-                if (tapDuration > mDeviceConfig.getSlowTapThresholdMillis()) {
-                    PerfettoTrigger.trigger(TRIGGER_NAME_SLOW_TAP);
-                }
+            long endTime = SystemClock.elapsedRealtime();
+            long tapDuration = endTime - mFieldOnTime;
+            if (tapDuration > mDeviceConfig.getSlowTapThresholdMillis()) {
+                PerfettoTrigger.trigger(TRIGGER_NAME_SLOW_TAP);
             }
         }
     }
@@ -1427,9 +1422,7 @@ public class HostEmulationManager {
         } else {
             Log.d(TAG, "bindServiceIfNeededLocked: Binding to service " + service + " for userId:"
                     + userId);
-            if (nfcHceLatencyEvents()) {
-                Trace.beginAsyncSection(EVENT_HCE_BIND_SERVICE, 0);
-            }
+            Trace.beginAsyncSection(EVENT_HCE_BIND_SERVICE, 0);
             if (mStatsdUtils != null) {
                 mStatsdUtils.notifyCardEmulationEventWaitingForService();
             }
@@ -1449,16 +1442,12 @@ public class HostEmulationManager {
                                         | Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS,
                                 UserHandle.of(userId));
                 if (!serviceBound) {
-                    if (nfcHceLatencyEvents()) {
-                        Trace.endAsyncSection(EVENT_HCE_BIND_SERVICE, 0);
-                    }
+                    Trace.endAsyncSection(EVENT_HCE_BIND_SERVICE, 0);
                     mContext.unbindService(connection);
                     Log.e(TAG, "bindServiceIfNeededLocked: Could not bind service");
                 }
             } catch (SecurityException e) {
-                if (nfcHceLatencyEvents()) {
-                    Trace.endAsyncSection(EVENT_HCE_BIND_SERVICE, 0);
-                }
+                Trace.endAsyncSection(EVENT_HCE_BIND_SERVICE, 0);
                 Log.e(TAG, "bindServiceIfNeededLocked: Could not bind service "
                         + "due to security exception");
             }
@@ -1478,10 +1467,8 @@ public class HostEmulationManager {
         mState.set(STATE_XFER);
 
         int cookie = 0;
-        if (nfcHceLatencyEvents()) {
-            cookie = generateApduAckCookie();
-            Trace.beginAsyncSection(EVENT_HCE_COMMAND_APDU, cookie);
-        }
+        cookie = generateApduAckCookie();
+        Trace.beginAsyncSection(EVENT_HCE_COMMAND_APDU, cookie);
 
         if (!Objects.equals(service, mActiveService)) {
             sendDeactivateToActiveServiceLocked(HostApduService.DEACTIVATION_DESELECTED);
@@ -1505,9 +1492,7 @@ public class HostEmulationManager {
         dataBundle.putByteArray(DATA_KEY, data);
         msg.setData(dataBundle);
         msg.replyTo = mMessenger;
-        if (nfcHceLatencyEvents()) {
-            msg.arg1 = cookie;
-        }
+        msg.arg1 = cookie;
         try {
             NfcService.getInstance().notifyOemLogEvent(new OemLogItems
                     .Builder(OemLogItems.LOG_ACTION_HCE_DATA)
@@ -1515,9 +1500,7 @@ public class HostEmulationManager {
                     .build());
             mActiveService.send(msg);
         } catch (RemoteException e) {
-            if (nfcHceLatencyEvents()) {
-                Trace.endAsyncSection(EVENT_HCE_COMMAND_APDU, cookie);
-            }
+            Trace.endAsyncSection(EVENT_HCE_COMMAND_APDU, cookie);
             Log.e(TAG, "sendDataToServiceLocked: Remote service " + mActiveServiceName
                     + " has died, dropping APDU", e);
             if (Objects.equals(mActiveService, mPaymentService)) {
@@ -1554,11 +1537,9 @@ public class HostEmulationManager {
         if (mState.get() == STATE_IDLE) {
             mState.set(STATE_POLLING_LOOP);
         }
-        if (nfcHceLatencyEvents()) {
-            int cookie = generateApduAckCookie();
-            msg.arg1 = cookie;
-            Trace.beginAsyncSection(EVENT_POLLING_FRAMES, cookie);
-        }
+        int cookie = generateApduAckCookie();
+        msg.arg1 = cookie;
+        Trace.beginAsyncSection(EVENT_POLLING_FRAMES, cookie);
         try {
             mActiveService.send(msg);
         } catch (RemoteException e) {
@@ -1605,9 +1586,7 @@ public class HostEmulationManager {
     }
 
     void bindPaymentServiceLocked(@UserIdInt int userId, ComponentName serviceName) {
-        if (nfcHceLatencyEvents()) {
-            Trace.beginAsyncSection(EVENT_HCE_BIND_PAYMENT_SERVICE, 0);
-        }
+        Trace.beginAsyncSection(EVENT_HCE_BIND_PAYMENT_SERVICE, 0);
         unbindPaymentServiceLocked();
 
         Log.d(TAG, "bindPaymentServiceLocked: " + serviceName + " for userId=" + userId);
@@ -1624,17 +1603,13 @@ public class HostEmulationManager {
                 mPaymentServiceUserId = userId;
                 mLastBoundPaymentServiceName = serviceName;
             } else {
-                if (nfcHceLatencyEvents()) {
-                    Trace.endAsyncSection(EVENT_HCE_BIND_PAYMENT_SERVICE, 0);
-                }
+                Trace.endAsyncSection(EVENT_HCE_BIND_PAYMENT_SERVICE, 0);
                 mContext.unbindService(mPaymentConnection);
                 Log.e(TAG, "bindPaymentServiceLocked: Could not bind (persistent) "
                         + "payment service");
             }
         } catch (SecurityException e) {
-            if (nfcHceLatencyEvents()) {
-                Trace.endAsyncSection(EVENT_HCE_BIND_PAYMENT_SERVICE, 0);
-            }
+            Trace.endAsyncSection(EVENT_HCE_BIND_PAYMENT_SERVICE, 0);
             Log.e(TAG, "bindPaymentServiceLocked: Could not bind service "
                     + "due to security exception");
         }
@@ -1805,9 +1780,7 @@ public class HostEmulationManager {
                                     this, mPaymentService));
                 }
                 Log.i(TAG, "onServiceConnected: Payment service bound: " + name);
-                if (nfcHceLatencyEvents()) {
-                    Trace.endAsyncSection(EVENT_HCE_BIND_PAYMENT_SERVICE, 0);
-                }
+                Trace.endAsyncSection(EVENT_HCE_BIND_PAYMENT_SERVICE, 0);
             }
             NfcInjector.getInstance().getNfcEventLog().logEvent(
                     NfcEventProto.EventType.newBuilder()
@@ -1957,9 +1930,7 @@ public class HostEmulationManager {
                         new HostEmulationConnection(mUserId, name, this, messenger));
                 }
 
-                if (nfcHceLatencyEvents()) {
-                    Trace.endAsyncSection(EVENT_HCE_BIND_SERVICE, 0);
-                }
+                Trace.endAsyncSection(EVENT_HCE_BIND_SERVICE, 0);
                 Log.d(TAG, "onServiceConnected: Service bound: " + name);
 
                 // Send pending select APDU
@@ -2061,16 +2032,14 @@ public class HostEmulationManager {
                             "handleMessage: Dropping data, wrong state " + mState.get());
                 }
 
-                if (nfcHceLatencyEvents()) {
-                    try {
-                        Message ackMsg = Message.obtain(null,
-                                HostApduService.MSG_RESPONSE_APDU_ACK);
-                        ackMsg.arg1 = msg.arg1;
-                        ackMsg.replyTo = mMessenger;
-                        msg.replyTo.send(ackMsg);
-                    } catch (RemoteException e) {
-                        Log.e(TAG, "handleMessage: Failed to acknowledge MSG_RESPONSE_APDU", e);
-                    }
+                try {
+                    Message ackMsg = Message.obtain(null,
+                            HostApduService.MSG_RESPONSE_APDU_ACK);
+                    ackMsg.arg1 = msg.arg1;
+                    ackMsg.replyTo = mMessenger;
+                    msg.replyTo.send(ackMsg);
+                } catch (RemoteException e) {
+                    Log.e(TAG, "handleMessage: Failed to acknowledge MSG_RESPONSE_APDU", e);
                 }
             } else if (msg.what == HostApduService.MSG_UNHANDLED) {
                 synchronized (mLock) {
@@ -2091,13 +2060,9 @@ public class HostEmulationManager {
                 if (DBG) {
                     Log.d(TAG, "handleMessage: MSG_COMMAND_APDU_ACK");
                 }
-                if (nfcHceLatencyEvents()) {
-                    Trace.endAsyncSection(EVENT_HCE_COMMAND_APDU, msg.arg1);
-                }
+                Trace.endAsyncSection(EVENT_HCE_COMMAND_APDU, msg.arg1);
             } else if (msg.what == HostApduService.MSG_POLLING_LOOP_ACK) {
-                if (nfcHceLatencyEvents()) {
-                    Trace.endAsyncSection(EVENT_POLLING_FRAMES, msg.arg1);
-                }
+                Trace.endAsyncSection(EVENT_POLLING_FRAMES, msg.arg1);
             }
         }
     }
