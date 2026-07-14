@@ -69,7 +69,6 @@ import com.android.nfc.NfcService;
 import com.android.nfc.NfcStatsLog;
 import com.android.nfc.PerfettoTrigger;
 import com.android.nfc.ScreenStateHelper;
-import com.android.nfc.cardemulation.HostEmulationManager.HostEmulationConnection;
 import com.android.nfc.cardemulation.RegisteredAidCache.AidResolveInfo;
 import com.android.nfc.cardemulation.util.StatsdUtils;
 import com.android.nfc.flags.Flags;
@@ -613,15 +612,13 @@ public class HostEmulationManager {
     }
 
     private boolean isScreenOn() {
-        boolean checkDisplayState = mDeviceConfig.getCheckDisplayStateForScreenState();
-        int screenState = mScreenStateHelper.checkScreenState(checkDisplayState);
+        int screenState = mScreenStateHelper.checkScreenState();
         return screenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED
                 || screenState == ScreenStateHelper.SCREEN_STATE_ON_LOCKED;
     }
 
     private boolean isScreenOnAndUnlocked() {
-        boolean checkDisplayState = mDeviceConfig.getCheckDisplayStateForScreenState();
-        int screenState = mScreenStateHelper.checkScreenState(checkDisplayState);
+        int screenState = mScreenStateHelper.checkScreenState();
         return screenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
     }
 

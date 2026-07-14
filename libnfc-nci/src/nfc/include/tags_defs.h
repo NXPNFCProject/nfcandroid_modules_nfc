@@ -421,11 +421,11 @@ typedef uint8_t tT3T_POLL_RC;
 
 /* Min of Max R-APDU data size */
 #define T4T_MIN_MLE 0x000F
+#define T4T_CC_FILE_MAX_LEN 0x7FFF
 
 #define T4T_FILE_ID_SIZE 0x02
 #define T4T_CC_FILE_ID 0xE103
 #define T4T_CC_FILE_MIN_LEN 0x000F
-#define T4T_CC_FILE_MAX_LEN 0x7FFF
 
 #define T4T_VERSION_OFFSET_IN_CC 0x02
 #define T4T_FC_TLV_OFFSET_IN_CC 0x07
