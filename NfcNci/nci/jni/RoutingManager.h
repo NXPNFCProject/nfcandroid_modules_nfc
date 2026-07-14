@@ -50,7 +50,7 @@ class RoutingManager {
   int registerT3tIdentifier(uint8_t* t3tId, uint8_t t3tIdLen);
   void deregisterT3tIdentifier(int handle);
   void onNfccShutdown();
-  void disableNfcees(uint8_t simType);
+  void disableNfcee(uint8_t simType);
   static int registerJniFunctions(JNIEnv* e);
   bool setNfcSecure(bool enable);
   void updateRoutingTable();

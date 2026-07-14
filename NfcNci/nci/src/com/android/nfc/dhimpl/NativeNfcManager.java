@@ -803,9 +803,9 @@ public class NativeNfcManager implements DeviceHost {
     public native void addNfcee();
 
     @Override
-    public native void disableNfcees(int simType);
+    public native void disableNfcee(int simType);
 
-    private void onDisabledNfcees() {
-        mListener.onDisabledNfcees();
+    private void onDisabledNfcee() {
+        mListener.onDisabledNfcee();
     }
 }

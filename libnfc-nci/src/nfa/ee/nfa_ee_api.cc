@@ -264,7 +264,7 @@ tNFA_STATUS NFA_EeRegister(tNFA_EE_CBACK* p_cback) {
 void NFA_EeAdd(void) {
   tNFA_EE_API_ADD_EE* p_msg;
 
-  LOG(ERROR) << StringPrintf("%s Enter", __func__);
+  LOG(VERBOSE) << StringPrintf("%s Enter", __func__);
 
   if (gki_utils == nullptr) {
     gki_utils = new GkiUtils();

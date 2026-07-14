@@ -478,8 +478,8 @@ tNFA_STATUS RoutingManager::commitRouting() {
 ** Returns:         void
 **
 *******************************************************************************/
-void RoutingManager::disableNfcees(uint8_t simType) {
-  static const char fn[] = "RoutingManager:disableNfcees";
+void RoutingManager::disableNfcee(uint8_t simType) {
+  static const char fn[] = "RoutingManager:disableNfcee";
   tNFA_STATUS nfaStat = NFA_STATUS_FAILED;
   uint8_t actualNumEe = NFA_EE_MAX_EE_SUPPORTED;
   std::vector<uint8_t> offHostRouteUicc = getInstance().mOffHostRouteUicc;
@@ -489,12 +489,22 @@ void RoutingManager::disableNfcees(uint8_t simType) {
     return;
   }
 
-  if (simType >= offHostRouteUicc.size()) {
-    LOG(ERROR) << StringPrintf("%s: Invalid simType", fn);
+  int index = -1;
+  if (simType == 1) {          // TelephonyUtils.SIM_TYPE_UICC
+    index = 0;
+  } else if (simType == 2) {   // TelephonyUtils.SIM_TYPE_EUICC_1
+    index = 1;
+  } else if (simType == 3) {   // TelephonyUtils.SIM_TYPE_EUICC_2
+    index = 2;
+  }
+
+  if (index < 0 || (size_t)index >= offHostRouteUicc.size()) {
+    LOG(ERROR) << StringPrintf("%s: Invalid simType %d (mapped index %d)", fn,
+                               simType, index);
     return;
   }
 
-  uint8_t nfceeid = offHostRouteUicc[simType];
+  uint8_t nfceeid = offHostRouteUicc[index];
 
   tNFA_EE_INFO eeInfo[NFA_EE_MAX_EE_SUPPORTED] = {};
   nfaStat = NFA_EeGetInfo(&actualNumEe, eeInfo);
@@ -524,8 +534,15 @@ void RoutingManager::disableNfcees(uint8_t simType) {
 
     if (bIsOffHostEEPresent) {
       LOG(DEBUG) << StringPrintf(
-          "%s: nfceeid=0x%x Change Status Active to Inactive", fn, nfceeid);
-      if (NFA_STATUS_OK != NFC_NfceeModeSet(nfceeid, NFA_EE_MD_DEACTIVATE)) {
+          "%s: nfceeid=0x%x (handle=0x%x) Change Status Active to Inactive", fn,
+          nfceeid, ee.ee_handle);
+      SyncEventGuard guard(mEeSetModeEvent);
+      if (NFA_STATUS_OK ==
+          NFA_EeModeSet(ee.ee_handle, NFA_EE_MD_DEACTIVATE)) {
+        if (!mEeSetModeEvent.wait(mMaxPollingWaitTime)) {
+          LOG(ERROR) << fn << ": timeout waiting for NFA_EE_MODE_SET_EVT";
+        }
+      } else {
         LOG(ERROR) << fn << ": Failed to set EE inactive";
       }
     } else {

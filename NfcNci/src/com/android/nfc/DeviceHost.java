@@ -76,7 +76,7 @@ public interface DeviceHost {
          */
         void onRestartRfDiscovery();
 
-        public void onDisabledNfcees();
+        public void onDisabledNfcee();
     }
 
     public interface TagEndpoint {
@@ -375,7 +375,7 @@ public interface DeviceHost {
     /**
      * MODE_SET disable for input simType.
      */
-    void disableNfcees(int simType);
+    void disableNfcee(int simType);
 
     /**
      * Set the default frame for tech A polling loop.

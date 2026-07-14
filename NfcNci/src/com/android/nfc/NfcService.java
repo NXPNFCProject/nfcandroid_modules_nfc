@@ -481,7 +481,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     private final Object mOemExtensionCallbackLock = new Object();
     private final Object mNfcVendorNciCallbackLock = new Object();
     private final Object mPowerSavingModeLock = new Object();
-    private final Object mPrefferedSimChangedObj = new Object();
+    private final Object mPreferredSimChangedObj = new Object();
     @GuardedBy("mPowerSavingModeLock")
     private @NfcAdapter.AdapterState int mPowerSavingState = NfcAdapter.STATE_OFF;
 
@@ -865,8 +865,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                     },
                     50,
                     TimeUnit.MILLISECONDS);
-        synchronized (mPrefferedSimChangedObj) {
-            mPrefferedSimChangedObj.notify();
+        synchronized (mPreferredSimChangedObj) {
+            mPreferredSimChangedObj.notify();
         }
     }
 
@@ -6134,10 +6134,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                     if (mContext.getResources().getBoolean(
                             R.bool.light_weight_external_sim_discovery)) {
                         int simType = msg.arg1;
-                        mDeviceHost.disableNfcees(simType);
+                        mDeviceHost.disableNfcee(simType);
                         try {
-                            synchronized (mPrefferedSimChangedObj) {
-                                mPrefferedSimChangedObj.wait(1000);
+                            synchronized (mPreferredSimChangedObj) {
+                                mPreferredSimChangedObj.wait(1000);
                             }
                         } catch (InterruptedException e) {
                             Thread.currentThread().interrupt();
@@ -7303,11 +7303,11 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     }
 
     /**
-    * Trigger EE_RECOVERY process once all NFCEEs disabled.
-    * Note:- This flow will execute in case of preferred SIM changed.
-    */
-    public void onDisabledNfcees() {
-        Log.d(TAG, "onDisabledNfcees");
+     * Trigger EE_RECOVERY process once NFCEE disabled. Note:- This flow will execute in case of
+     * preferred SIM changed.
+     */
+    public void onDisabledNfcee() {
+        Log.d(TAG, "onDisabledNfcee");
         if (mIsHceCapable) {
             mCardEmulationManager.updateForDefaultSwpToEuicc();
         }
