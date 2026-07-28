@@ -69,6 +69,7 @@ import com.android.nfc.NfcService;
 import com.android.nfc.NfcStatsLog;
 import com.android.nfc.PerfettoTrigger;
 import com.android.nfc.ScreenStateHelper;
+import com.android.nfc.cardemulation.HostEmulationManager.HostEmulationConnection;
 import com.android.nfc.cardemulation.RegisteredAidCache.AidResolveInfo;
 import com.android.nfc.cardemulation.util.StatsdUtils;
 import com.android.nfc.flags.Flags;
@@ -90,6 +91,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * HostEmulationManager manages the card emulation state machine.
@@ -1176,7 +1178,12 @@ public class HostEmulationManager {
                     // Ask the user to confirm.
                     // Just ignore all future APDUs until we resolve to only one
                     mState.set(STATE_W4_DEACTIVATE);
-                    NfcStatsLog.write(NfcStatsLog.NFC_AID_CONFLICT_OCCURRED, selectAid);
+                    NfcStatsLog.write(
+                        NfcStatsLog.NFC_AID_CONFLICT_OCCURRED,
+                        selectAid,
+                        resolveInfo.services.stream()
+                            .mapToInt(ApduServiceInfo::getUid)
+                            .toArray());
                     if (android.nfc.Flags.nfcEventListener()) {
                         notifyAidConflictListener(selectAid);
                     }
@@ -2040,7 +2047,12 @@ public class HostEmulationManager {
                     AidResolveInfo resolveInfo = mAidCache.resolveAid(mLastSelectedAid);
 
                     if (resolveInfo.services.size() > 0) {
-                        NfcStatsLog.write(NfcStatsLog.NFC_AID_CONFLICT_OCCURRED, mLastSelectedAid);
+                        NfcStatsLog.write(
+                        NfcStatsLog.NFC_AID_CONFLICT_OCCURRED,
+                        mLastSelectedAid,
+                        resolveInfo.services.stream()
+                            .mapToInt(ApduServiceInfo::getUid)
+                            .toArray());
                         if (android.nfc.Flags.nfcEventListener()) {
                             notifyAidConflictListener(mLastSelectedAid);
                         }
