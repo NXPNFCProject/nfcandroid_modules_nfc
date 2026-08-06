@@ -1,0 +1,10 @@
+libnfc-nci
+tests
+framework
+NfcNci
+rust
+apex
+flags
+Android.bp
+PREUPLOAD.cfg
+build_success_patch_failures.txt
