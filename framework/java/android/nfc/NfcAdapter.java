@@ -2615,7 +2615,6 @@ public final class NfcAdapter {
      * otherwise
      * @throws UnsupportedOperationException if FEATURE_NFC is unavailable
      */
-    @FlaggedApi(Flags.FLAG_NFC_CHECK_TAG_INTENT_PREFERENCE)
     public boolean isTagIntentAppPreferenceSupported() {
         if (!sHasNfcFeature) {
             throw new UnsupportedOperationException();
@@ -2983,7 +2982,6 @@ public final class NfcAdapter {
      *
      */
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
-    @FlaggedApi(Flags.FLAG_NFC_CHECK_TAG_INTENT_PREFERENCE)
     public static final String ACTION_CHANGE_TAG_INTENT_PREFERENCE =
             "android.nfc.action.CHANGE_TAG_INTENT_PREFERENCE";
 
@@ -3000,7 +2998,6 @@ public final class NfcAdapter {
      *
      * @throws UnsupportedOperationException if FEATURE_NFC is unavailable.
      */
-    @FlaggedApi(Flags.FLAG_NFC_CHECK_TAG_INTENT_PREFERENCE)
     public boolean isTagIntentAllowed() {
         if (!sHasNfcFeature) {
             throw new UnsupportedOperationException();
