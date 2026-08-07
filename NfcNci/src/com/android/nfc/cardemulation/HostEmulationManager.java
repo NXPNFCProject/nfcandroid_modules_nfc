@@ -16,8 +16,6 @@
 
 package com.android.nfc.cardemulation;
 
-import static com.android.nfc.module.nonexported.flags.Flags.revertAutoDisableObserveMode;
-
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -208,8 +206,6 @@ public class HostEmulationManager {
     Map<ComponentName, ArrayList<PollingFrame>> mPollingFramesToSend = null;
     private Map<Integer, Map<String, List<ApduServiceInfo>>> mPollingLoopFilters;
     private Map<Integer, Map<Pattern, List<ApduServiceInfo>>> mPollingLoopPatternFilters;
-    AutoDisableObserveModeRunnable mAutoDisableObserveModeRunnable = null;
-
     // Variables below are for a payment service,
     // which is typically bound persistently to improve on
     // latency.
@@ -504,82 +500,6 @@ public class HostEmulationManager {
     }
 
     public void onObserveModeStateChange(boolean enabled) {
-        synchronized(mLock) {
-            if (!enabled) {
-                clearAutoDisableObserveModeRunnableLocked();
-            }
-        }
-    }
-
-    class AutoDisableObserveModeRunnable implements Runnable {
-        Set<String> mServicePackageNames;
-        AutoDisableObserveModeRunnable(ComponentName componentName) {
-            mServicePackageNames = new ArraySet<>(1);
-            addServiceToList(componentName);
-        }
-
-        @Override
-        public void run() {
-            synchronized(mLock) {
-                NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
-                if (!adapter.isObserveModeEnabled()) {
-                    return;
-                }
-                if (arePackagesInForeground()) {
-                    return;
-                }
-                Log.w(TAG,
-                        "AutoDisableObserveModeRunnable: Observe mode not disabled and "
-                                + "no application from the following "
-                                + "packages are in the foreground: "
-                                + String.join(", ", mServicePackageNames));
-                allowOneTransaction();
-            }
-        }
-
-
-        void addServiceToList(ComponentName service) {
-            mServicePackageNames.add(service.getPackageName());
-            // If this is the payment service, also add the associated services to the list of
-            // packages to monitor.
-            if (service.equals(mAidCache.getPreferredPaymentService().getComponentName())) {
-                mServicePackageNames.addAll(
-                        mAidCache.getPreferredPaymentServiceAssociatedRolePackageNames());
-            }
-        }
-
-        boolean arePackagesInForeground() {
-            ActivityManager am = mContext.getSystemService(ActivityManager.class);
-            if (am == null) {
-                return false;
-            }
-            ForegroundUtils foregroundUtils = ForegroundUtils.getInstance(am);
-            if (foregroundUtils == null) {
-                return false;
-            }
-            PackageManager packageManager = mContext.getPackageManager();
-            if (packageManager == null) {
-                return false;
-            }
-            List<Integer> uids = foregroundUtils.getForegroundUids();
-            if (uids != null && mServicePackageNames != null) {
-                for (Integer uid : uids) {
-                    String[] packageNames = packageManager.getPackagesForUid(uid);
-                    if (packageNames != null) {
-                        for (String packageName :  packageNames) {
-                            if (packageName != null) {
-                                for (String servicePackageName : mServicePackageNames) {
-                                    if (Objects.equals(servicePackageName, packageName)) {
-                                        return true;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            return false;
-        }
     }
 
     private void sendFrameToServiceLocked(Messenger service, ComponentName name,
@@ -601,22 +521,6 @@ public class HostEmulationManager {
             } else {
                 mPollingFramesToSend.put(name, new ArrayList<>(frames));
             }
-        }
-        // TODO(b/468068051): Remove this flag check once the feature is reverted.
-        if (!revertAutoDisableObserveMode()) {
-            if (mAutoDisableObserveModeRunnable == null) {
-                mAutoDisableObserveModeRunnable = new AutoDisableObserveModeRunnable(name);
-                mHandler.postDelayed(mAutoDisableObserveModeRunnable, 3000);
-            } else {
-                mAutoDisableObserveModeRunnable.addServiceToList(name);
-            }
-        }
-    }
-
-    private void clearAutoDisableObserveModeRunnableLocked() {
-        if (mAutoDisableObserveModeRunnable != null) {
-            mHandler.removeCallbacks(mAutoDisableObserveModeRunnable);
-            mAutoDisableObserveModeRunnable = null;
         }
     }
 
@@ -658,15 +562,9 @@ public class HostEmulationManager {
 
 
     void onNfcFHostEmulationActivated() {
-        synchronized (mLock) {
-            clearAutoDisableObserveModeRunnableLocked();
-        }
     }
 
     void onNfcFHostEmulationDeactivated() {
-        synchronized (mLock) {
-            clearAutoDisableObserveModeRunnableLocked();
-        }
     }
 
     void rescheduleInactivityChecks() {
@@ -922,7 +820,6 @@ public class HostEmulationManager {
         }
         synchronized(mLock) {
             mFirmwareExitFrame = exitFrame;
-            clearAutoDisableObserveModeRunnableLocked();
         }
     }
 
@@ -1306,8 +1203,6 @@ public class HostEmulationManager {
             sendDeactivateToActiveServiceLocked(HostApduService.DEACTIVATION_LINK_LOSS);
             unbindServiceIfNeededLocked();
             returnToIdleState();
-
-            clearAutoDisableObserveModeRunnableLocked();
 
             if (mObserveModeEnabledByNDEF) {
                 Log.d(TAG, "Enabling observe mode after HCE deactivation.");
