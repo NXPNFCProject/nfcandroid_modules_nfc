@@ -594,6 +594,7 @@ public class HostEmulationManagerTest {
         aidResolveInfo.services.add(apduServiceInfo);
         aidResolveInfo.category = CardEmulation.CATEGORY_PAYMENT;
         when(apduServiceInfo.requiresUnlock()).thenReturn(true);
+        when(apduServiceInfo.getComponent()).thenReturn(WALLET_PAYMENT_SERVICE);
         when(apduServiceInfo.getUid()).thenReturn(USER_ID);
         when(mNfcService.isSecureNfcEnabled()).thenReturn(false);
         when(mNfcInjector.isDeviceLocked()).thenReturn(true);
@@ -625,6 +626,7 @@ public class HostEmulationManagerTest {
         aidResolveInfo.services.add(apduServiceInfo);
         aidResolveInfo.category = CardEmulation.CATEGORY_OTHER;
         when(apduServiceInfo.requiresUnlock()).thenReturn(true);
+        when(apduServiceInfo.getComponent()).thenReturn(WALLET_PAYMENT_SERVICE);
         when(apduServiceInfo.getUid()).thenReturn(USER_ID);
         when(apduServiceInfo.getAids())
                 .thenReturn(List.of(NfcService.GESTURE_EXCHANGE_AID));
@@ -658,6 +660,7 @@ public class HostEmulationManagerTest {
         aidResolveInfo.services.add(apduServiceInfo);
         aidResolveInfo.category = CardEmulation.CATEGORY_PAYMENT;
         when(apduServiceInfo.requiresUnlock()).thenReturn(false);
+        when(apduServiceInfo.getComponent()).thenReturn(WALLET_PAYMENT_SERVICE);
         when(mNfcService.isSecureNfcEnabled()).thenReturn(true);
         when(mNfcInjector.isDeviceLocked()).thenReturn(true);
         aidResolveInfo.defaultService = apduServiceInfo;
@@ -689,6 +692,7 @@ public class HostEmulationManagerTest {
         aidResolveInfo.services.add(apduServiceInfo);
         when(apduServiceInfo.requiresUnlock()).thenReturn(false);
         when(apduServiceInfo.requiresScreenOn()).thenReturn(true);
+        when(apduServiceInfo.getComponent()).thenReturn(WALLET_PAYMENT_SERVICE);
         when(mNfcService.isSecureNfcEnabled()).thenReturn(false);
         when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
         when(mPowerManager.isScreenOn()).thenReturn(false);
@@ -722,6 +726,7 @@ public class HostEmulationManagerTest {
         when(apduServiceInfo.requiresUnlock()).thenReturn(false);
         when(apduServiceInfo.requiresScreenOn()).thenReturn(false);
         when(apduServiceInfo.isOnHost()).thenReturn(false);
+        when(apduServiceInfo.getComponent()).thenReturn(WALLET_PAYMENT_SERVICE);
         when(mNfcService.isSecureNfcEnabled()).thenReturn(false);
         when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
         when(mPowerManager.isScreenOn()).thenReturn(true);
@@ -789,7 +794,7 @@ public class HostEmulationManagerTest {
         aidResolveInfo.category = CardEmulation.CATEGORY_PAYMENT;
         when(apduServiceInfo.requiresUnlock()).thenReturn(false);
         when(apduServiceInfo.requiresScreenOn()).thenReturn(false);
-        when(apduServiceInfo.isOnHost()).thenReturn(false);
+        when(apduServiceInfo.isOnHost()).thenReturn(true);
         when(apduServiceInfo.getComponent()).thenReturn(WALLET_PAYMENT_SERVICE);
         when(mNfcService.isSecureNfcEnabled()).thenReturn(false);
         when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
@@ -848,7 +853,7 @@ public class HostEmulationManagerTest {
         aidResolveInfo.category = CardEmulation.CATEGORY_PAYMENT;
         when(apduServiceInfo.requiresUnlock()).thenReturn(false);
         when(apduServiceInfo.requiresScreenOn()).thenReturn(false);
-        when(apduServiceInfo.isOnHost()).thenReturn(false);
+        when(apduServiceInfo.isOnHost()).thenReturn(true);
         when(apduServiceInfo.getComponent()).thenReturn(WALLET_PAYMENT_SERVICE);
         when(apduServiceInfo.getUid()).thenReturn(USER_ID);
         when(mNfcService.isSecureNfcEnabled()).thenReturn(false);
@@ -958,7 +963,7 @@ public class HostEmulationManagerTest {
         aidResolveInfo.category = CardEmulation.CATEGORY_PAYMENT;
         when(apduServiceInfo.requiresUnlock()).thenReturn(false);
         when(apduServiceInfo.requiresScreenOn()).thenReturn(false);
-        when(apduServiceInfo.isOnHost()).thenReturn(false);
+        when(apduServiceInfo.isOnHost()).thenReturn(true);
         when(apduServiceInfo.getComponent()).thenReturn(WALLET_PAYMENT_SERVICE);
         when(mNfcService.isSecureNfcEnabled()).thenReturn(false);
         when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
@@ -1001,7 +1006,7 @@ public class HostEmulationManagerTest {
         aidResolveInfo.category = CardEmulation.CATEGORY_PAYMENT;
         when(apduServiceInfo.requiresUnlock()).thenReturn(false);
         when(apduServiceInfo.requiresScreenOn()).thenReturn(false);
-        when(apduServiceInfo.isOnHost()).thenReturn(false);
+        when(apduServiceInfo.isOnHost()).thenReturn(true);
         when(apduServiceInfo.getComponent()).thenReturn(WALLET_PAYMENT_SERVICE);
         when(apduServiceInfo.getUid()).thenReturn(USER_ID);
         when(mNfcService.isSecureNfcEnabled()).thenReturn(false);
@@ -1388,7 +1393,7 @@ public class HostEmulationManagerTest {
         aidResolveInfo.category = CardEmulation.CATEGORY_PAYMENT;
         when(apduServiceInfo.requiresUnlock()).thenReturn(false);
         when(apduServiceInfo.requiresScreenOn()).thenReturn(false);
-        when(apduServiceInfo.isOnHost()).thenReturn(false);
+        when(apduServiceInfo.isOnHost()).thenReturn(true);
         when(apduServiceInfo.getComponent()).thenReturn(WALLET_PAYMENT_SERVICE);
         when(apduServiceInfo.getUid()).thenReturn(USER_ID);
         when(mNfcService.isSecureNfcEnabled()).thenReturn(false);
