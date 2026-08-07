@@ -88,7 +88,6 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 /**
  * HostEmulationManager manages the card emulation state machine.
@@ -938,6 +937,7 @@ public class HostEmulationManager {
         ComponentName resolvedService = null;
         ApduServiceInfo resolvedServiceInfo = null;
         AidResolveInfo resolveInfo = null;
+        int uid = -1;
         synchronized (mLock) {
             if (mState.get() == STATE_IDLE) {
                 Log.e(TAG, "onHostEmulationData: Got data in idle state.");
@@ -1042,10 +1042,6 @@ public class HostEmulationManager {
                     // Resolve to default
                     // Check if resolvedService requires unlock
                     ApduServiceInfo defaultServiceInfo = resolveInfo.defaultService;
-                    if (mStatsdUtils != null) {
-                        mStatsdUtils.setCardEmulationEventCategory(resolveInfo.category);
-                        mStatsdUtils.setCardEmulationEventUid(defaultServiceInfo.getUid());
-                    }
                     resolvedService = defaultServiceInfo.getComponent();
                     resolvedServiceInfo = defaultServiceInfo;
                 } else if (mActiveServiceName != null) {
@@ -1055,6 +1051,13 @@ public class HostEmulationManager {
                             resolvedServiceInfo = serviceInfo;
                             break;
                         }
+                    }
+                }
+                if (resolvedServiceInfo != null) {
+                    uid = resolvedServiceInfo.getUid();
+                    if (mStatsdUtils != null) {
+                        mStatsdUtils.setCardEmulationEventCategory(resolveInfo.category);
+                        mStatsdUtils.setCardEmulationEventUid(uid);
                     }
                 }
                 if (resolvedService == null) {
@@ -1124,11 +1127,6 @@ public class HostEmulationManager {
             switch (mState.get()) {
                 case STATE_W4_SELECT:
                     if (selectAid != null) {
-                        int uid = resolvedServiceInfo.getUid();
-                        if (mStatsdUtils != null) {
-                            mStatsdUtils.setCardEmulationEventUid(uid);
-                            mStatsdUtils.setCardEmulationEventCategory(resolveInfo.category);
-                        }
                         UserHandle user =
                                 UserHandle.getUserHandleForUid(uid);
                         Messenger existingService =
@@ -1182,7 +1180,7 @@ public class HostEmulationManager {
                 case STATE_XFER:
                     if (selectAid != null) {
                         UserHandle user =
-                                UserHandle.getUserHandleForUid(resolvedServiceInfo.getUid());
+                                UserHandle.getUserHandleForUid(uid);
                         Messenger existingService =
                                 bindServiceIfNeededLocked(user.getIdentifier(), resolvedService);
                         if (existingService != null) {
