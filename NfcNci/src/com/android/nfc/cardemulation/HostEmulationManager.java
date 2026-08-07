@@ -981,6 +981,8 @@ public class HostEmulationManager {
                 Log.e(TAG, "onHostEmulationActivated: Got activation event in non-idle state");
             }
             mState.set(STATE_W4_SELECT);
+            mPollingFramesToSend = null;
+            mUnprocessedPollingFrames = null;
         }
     }
 
