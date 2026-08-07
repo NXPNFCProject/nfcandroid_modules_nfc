@@ -2753,6 +2753,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         @Override
         public boolean isPowerSavingModeEnabled() {
             synchronized (NfcService.this) {
+                NfcPermissions.enforceUserPermissions(mContext);
                 return NfcService.this.isPowerSavingModeEnabled();
             }
         }
@@ -2760,6 +2761,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         @Override
         public void setPowerSavingMode(boolean enabled) {
             synchronized (NfcService.this) {
+                NfcPermissions.enforceSetControllerAlwaysOnPermissions(mContext);
                 NfcService.this.setPowerSavingModeInternal(enabled);
             }
         }
