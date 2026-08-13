@@ -2151,7 +2151,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             }
             if (mScreenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED) {
                 if (android.app.Flags.deviceUnlockListener()
-                        && mIsKeyguardLocked) {
+                        && mKeyguard.isKeyguardLocked()) {
                     Log.d(TAG, "enableInternal: Don't start polling when KeyguardLocked");
                 } else {
                     screenStateMask |= ScreenStateHelper.SCREEN_POLLING_TAG_MASK;
@@ -6139,7 +6139,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                             if (screenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED) {
                                 mIsRequestUnlockShowed.set(false);
                                 if (android.app.Flags.deviceUnlockListener()
-                                        && mIsKeyguardLocked) {
+                                        && mKeyguard.isKeyguardLocked()) {
                                     Log.d(TAG, "Don't start polling when KeyguardLocked");
                                 } else {
                                     screenStateMask |= ScreenStateHelper.SCREEN_POLLING_TAG_MASK;
