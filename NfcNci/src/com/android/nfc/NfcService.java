@@ -5085,6 +5085,21 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
     }
 
+    private void refreshKeyguardListeners() {
+        try {
+            mKeyguard.removeDeviceLockedStateListener(mDeviceLockedStateListener);
+            mKeyguard.removeKeyguardLockedStateListener(mIKeyguardLockedStateListener);
+        } catch (Exception e) {
+            Log.e(TAG, "refreshKeyguardListeners remove: e=" + e);
+        }
+        mKeyguard = mContext
+                .createContextAsUser(UserHandle.of(ActivityManager.getCurrentUser()), 0)
+                .getSystemService(KeyguardManager.class);
+        mIsKeyguardLocked = mKeyguard.isKeyguardLocked();
+        addDeviceLockedStateListener();
+        addKeyguardLockedStateListener();
+    }
+
     /**
      * Receives KeyGuard lock state updates
      */
@@ -7020,6 +7035,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                         }
 
                         mNfcInjector.onUserSwitched();
+                        refreshKeyguardListeners();
                         applyScreenState(mScreenStateHelper.checkScreenState());
 
                         if ((NFC_SNOOP_LOG_MODE.equals(NfcProperties.snoop_log_mode_values.FULL)
