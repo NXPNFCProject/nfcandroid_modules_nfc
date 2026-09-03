@@ -1956,4 +1956,14 @@ public class RegisteredAidCacheTest {
         assertNotNull(paymentResolveInfo.defaultService);
         assertEquals(WALLET_PAYMENT_SERVICE, paymentResolveInfo.defaultService.getComponent());
     }
+
+    @Test
+    public void testOnTriggerRoutingTableUpdate_ConfiguresRoutingWithoutForce() {
+        mRegisteredAidCache =
+                new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
+        mRegisteredAidCache.mNfcEnabled = true;
+        mRegisteredAidCache.onTriggerRoutingTableUpdate();
+
+        verify(mAidRoutingManager).configureRouting(any(), eq(false), eq(false));
+    }
 }
