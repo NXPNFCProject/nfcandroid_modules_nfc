@@ -139,5 +139,9 @@ interface INfcAdapter
     String getGestureExchangeAid();
     void allowOneTransaction();
     List<RfDiscoverConfig> getRfDiscoverConfigurations();
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)")
+    void setRetailDemoModeEnabled(boolean enabled);
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)")
+    boolean isRetailDemoModeEnabled();
     List<String> getAidsForPaymentPermission();
 }

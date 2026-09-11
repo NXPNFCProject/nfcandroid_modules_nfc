@@ -1054,4 +1054,23 @@ public class NfcAdapterTest {
         }
         adapter.getAidsForPaymentPermission();
     }
+
+    @Test
+    public void testSetRetailDemoModeEnabled() throws RemoteException {
+        NfcAdapter adapter = createNfcInstance();
+        NfcOemExtension oemExtension = adapter.getNfcOemExtension();
+        assertNotNull(oemExtension);
+
+        oemExtension.setRetailDemoModeEnabled(true);
+        verify(mINfcAdapterServices).setRetailDemoModeEnabled(true);
+
+        when(mINfcAdapterServices.isRetailDemoModeEnabled()).thenReturn(true);
+        assertTrue(oemExtension.isRetailDemoModeEnabled());
+
+        oemExtension.setRetailDemoModeEnabled(false);
+        verify(mINfcAdapterServices).setRetailDemoModeEnabled(false);
+
+        when(mINfcAdapterServices.isRetailDemoModeEnabled()).thenReturn(false);
+        assertFalse(oemExtension.isRetailDemoModeEnabled());
+    }
 }
