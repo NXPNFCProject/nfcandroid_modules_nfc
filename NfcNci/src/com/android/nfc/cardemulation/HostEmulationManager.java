@@ -66,7 +66,6 @@ import com.android.nfc.NfcService;
 import com.android.nfc.NfcStatsLog;
 import com.android.nfc.PerfettoTrigger;
 import com.android.nfc.ScreenStateHelper;
-import com.android.nfc.cardemulation.HostEmulationManager.HostEmulationConnection;
 import com.android.nfc.cardemulation.RegisteredAidCache.AidResolveInfo;
 import com.android.nfc.cardemulation.util.StatsdUtils;
 import com.android.nfc.proto.NfcEventProto;
@@ -2015,11 +2014,11 @@ public class HostEmulationManager {
 
                     if (resolveInfo.services.size() > 0) {
                         NfcStatsLog.write(
-                            NfcStatsLog.NFC_AID_CONFLICT_OCCURRED,
-                            mLastSelectedAid,
-                            resolveInfo.services.stream()
-                                    .mapToInt(ApduServiceInfo::getUid)
-                                    .toArray());
+                                NfcStatsLog.NFC_AID_CONFLICT_OCCURRED,
+                                mLastSelectedAid,
+                                resolveInfo.services.stream()
+                                        .mapToInt(ApduServiceInfo::getUid)
+                                        .toArray());
                         if (android.nfc.Flags.nfcEventListener()) {
                             notifyAidConflictListener(mLastSelectedAid);
                         }

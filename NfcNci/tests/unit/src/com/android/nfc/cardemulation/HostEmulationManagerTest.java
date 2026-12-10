@@ -1719,28 +1719,6 @@ public class HostEmulationManagerTest {
     }
 
     @Test
-    public void testOnPollingLoopDetected_dropDuringActiveHceTransaction() {
-        IBinder binder = mock(IBinder.class);
-        when(mMessenger.getBinder()).thenReturn(binder);
-        mHostEmulationManager.mState.set(HostEmulationManager.STATE_XFER);
-        mHostEmulationManager.mActiveService = mMessenger;
-        mHostEmulationManager.mActiveServiceName = ANOTHER_WALLET_SERVICE;
-
-        String data = "filter";
-        PollingFrame frame =
-                new PollingFrame(
-                        PollingFrame.POLLING_LOOP_TYPE_UNKNOWN, data.getBytes(), 0, 0, false);
-
-        mHostEmulationManager.onPollingLoopDetected(List.of(frame));
-        mTestableLooper.processAllMessages();
-
-        assertEquals(HostEmulationManager.STATE_XFER, mHostEmulationManager.getState());
-        assertEquals(binder, mHostEmulationManager.getMessenger());
-        assertEquals(ANOTHER_WALLET_SERVICE, mHostEmulationManager.mActiveServiceName);
-        verify(mNfcService, never()).setObserveMode(anyBoolean());
-    }
-
-    @Test
     public void testOnOffHostAidSelected_ndefAid_enableObserveMode() {
         when(mPowerManager.isScreenOn()).thenReturn(true);
         when(mScreenStateHelper.checkScreenState())
@@ -2099,6 +2077,28 @@ public class HostEmulationManagerTest {
 
         assertTrue(mHostEmulationManager.mObserveModeEnabledByNDEF);
         verify(mNfcService).sendData(eq(HostEmulationManager.AID_NOT_FOUND));
+    }
+
+    @Test
+    public void testOnPollingLoopDetected_dropDuringActiveHceTransaction() {
+        IBinder binder = mock(IBinder.class);
+        when(mMessenger.getBinder()).thenReturn(binder);
+        mHostEmulationManager.mState.set(HostEmulationManager.STATE_XFER);
+        mHostEmulationManager.mActiveService = mMessenger;
+        mHostEmulationManager.mActiveServiceName = ANOTHER_WALLET_SERVICE;
+
+        String data = "filter";
+        PollingFrame frame =
+                new PollingFrame(
+                        PollingFrame.POLLING_LOOP_TYPE_UNKNOWN, data.getBytes(), 0, 0, false);
+
+        mHostEmulationManager.onPollingLoopDetected(List.of(frame));
+        mTestableLooper.processAllMessages();
+
+        assertEquals(HostEmulationManager.STATE_XFER, mHostEmulationManager.getState());
+        assertEquals(binder, mHostEmulationManager.getMessenger());
+        assertEquals(ANOTHER_WALLET_SERVICE, mHostEmulationManager.mActiveServiceName);
+        verify(mNfcService, never()).setObserveMode(anyBoolean());
     }
 
     private static byte[] createSelectAidData(String aid) {

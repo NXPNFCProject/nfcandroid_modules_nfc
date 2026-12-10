@@ -73,15 +73,6 @@ flag {
     bug: "416517337"
 }
 
-flag {
-    name: "nfcstack_27q2_updates"
-    is_exported: true
-    namespace: "nfc"
-    description: "This flag controls updates to nfc stack for 27Q2"
-    bug: "512101281"
-}
-
-
 
 flag {
     name: "nfcstack_26q4_updates"
@@ -92,9 +83,18 @@ flag {
 }
 
 flag {
+    name: "nfcstack_27q2_updates"
+    is_exported: true
+    namespace: "nfc"
+    description: "This flag controls updates to nfc stack for 27Q2"
+    bug: "512101281"
+}
+
+flag {
     name: "nfc_payment_aid_permissions"
     is_exported: true
     namespace: "nfc"
     description: "Enables NFC payment AID permissions checks and API"
     bug: "467069539"
 }
+

@@ -122,7 +122,6 @@ import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.test.TestLooper;
-import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
@@ -4512,6 +4511,50 @@ public final class NfcServiceTest {
     }
 
     @Test
+    public void testSetPollAOnlyDuringNdefWorkaround() throws Exception {
+        enableAndVerify();
+        mNfcService.setPollAOnlyDuringNdefWorkaround(true);
+        assertTrue(mNfcService.isPollAOnlyDuringNdefWorkaround());
+        // Redundant call (no-op branch)
+        mNfcService.setPollAOnlyDuringNdefWorkaround(true);
+        assertTrue(mNfcService.isPollAOnlyDuringNdefWorkaround());
+        mNfcService.setPollAOnlyDuringNdefWorkaround(false);
+        assertFalse(mNfcService.isPollAOnlyDuringNdefWorkaround());
+    }
+
+    @Test
+    public void testSetPollAOnlyDuringNdefWorkaround_nfcDisabled() {
+        mNfcService.mState.set(NfcAdapter.STATE_OFF);
+        mNfcService.setPollAOnlyDuringNdefWorkaround(true);
+        assertTrue(mNfcService.isPollAOnlyDuringNdefWorkaround());
+        mNfcService.setPollAOnlyDuringNdefWorkaround(false);
+        assertFalse(mNfcService.isPollAOnlyDuringNdefWorkaround());
+    }
+
+    @Test
+    public void testSetPollAOnlyDuringNdefWorkaround_discoveryParameters() throws Exception {
+        enableAndVerify();
+        mNfcService.mScreenState = ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
+
+        // Non-reader mode with Poll A only workaround
+        mNfcService.mReaderModeParams = null;
+        mNfcService.setPollAOnlyDuringNdefWorkaround(true);
+        assertTrue(mNfcService.isPollAOnlyDuringNdefWorkaround());
+        mNfcService.applyRouting(true);
+
+        // Reader mode enabled with Poll A only workaround
+        NfcService.ReaderModeParams readerParams = mNfcService.new ReaderModeParams();
+        readerParams.flags = NfcAdapter.FLAG_READER_NFC_A | NfcAdapter.FLAG_READER_NFC_B;
+        mNfcService.mReaderModeParams = readerParams;
+        mNfcService.applyRouting(true);
+
+        // Turn off workaround
+        mNfcService.setPollAOnlyDuringNdefWorkaround(false);
+        assertFalse(mNfcService.isPollAOnlyDuringNdefWorkaround());
+        mNfcService.applyRouting(true);
+    }
+
+    @Test
     public void testSetReaderMode_withPrimaryAnnotation_whenNotSupported() throws Exception {
         enableAndVerify();
         when(mDeviceHost.isReaderModeAnnotationSupported()).thenReturn(false);
@@ -5033,50 +5076,6 @@ public final class NfcServiceTest {
         mNfcService.applyRouting(false);
         verify(mDeviceHost, never()).enableDiscovery(any(), anyBoolean());
         assertTrue(mNfcService.mPendingDiscoveryParameters);
-    }
-
-    @Test
-    public void testSetPollAOnlyDuringNdefWorkaround() throws Exception {
-        enableAndVerify();
-        mNfcService.setPollAOnlyDuringNdefWorkaround(true);
-        assertTrue(mNfcService.isPollAOnlyDuringNdefWorkaround());
-        // Redundant call (no-op branch)
-        mNfcService.setPollAOnlyDuringNdefWorkaround(true);
-        assertTrue(mNfcService.isPollAOnlyDuringNdefWorkaround());
-        mNfcService.setPollAOnlyDuringNdefWorkaround(false);
-        assertFalse(mNfcService.isPollAOnlyDuringNdefWorkaround());
-    }
-
-    @Test
-    public void testSetPollAOnlyDuringNdefWorkaround_nfcDisabled() {
-        mNfcService.mState.set(NfcAdapter.STATE_OFF);
-        mNfcService.setPollAOnlyDuringNdefWorkaround(true);
-        assertTrue(mNfcService.isPollAOnlyDuringNdefWorkaround());
-        mNfcService.setPollAOnlyDuringNdefWorkaround(false);
-        assertFalse(mNfcService.isPollAOnlyDuringNdefWorkaround());
-    }
-
-    @Test
-    public void testSetPollAOnlyDuringNdefWorkaround_discoveryParameters() throws Exception {
-        enableAndVerify();
-        mNfcService.mScreenState = ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
-
-        // Non-reader mode with Poll A only workaround
-        mNfcService.mReaderModeParams = null;
-        mNfcService.setPollAOnlyDuringNdefWorkaround(true);
-        assertTrue(mNfcService.isPollAOnlyDuringNdefWorkaround());
-        mNfcService.applyRouting(true);
-
-        // Reader mode enabled with Poll A only workaround
-        NfcService.ReaderModeParams readerParams = mNfcService.new ReaderModeParams();
-        readerParams.flags = NfcAdapter.FLAG_READER_NFC_A | NfcAdapter.FLAG_READER_NFC_B;
-        mNfcService.mReaderModeParams = readerParams;
-        mNfcService.applyRouting(true);
-
-        // Turn off workaround
-        mNfcService.setPollAOnlyDuringNdefWorkaround(false);
-        assertFalse(mNfcService.isPollAOnlyDuringNdefWorkaround());
-        mNfcService.applyRouting(true);
     }
 
     @Test
