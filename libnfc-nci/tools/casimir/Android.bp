@@ -36,7 +36,6 @@ genrule {
     visibility: [
         ":__subpackages__",
         "//device/google/cuttlefish:__subpackages__",
-        "//hardware/interfaces/nfc:__subpackages__",
     ],
 }
 
