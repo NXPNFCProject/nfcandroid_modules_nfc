@@ -150,7 +150,7 @@ public class RegisteredT3tIdentifiersCacheTest {
         mCache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
         mCache.mNfcEnabled = false;
 
-        mCache.onTriggerRoutingTableUpdate(false);
+        mCache.onTriggerRoutingTableUpdate();
 
         verify(mRoutingManager, never()).configureRouting(any());
     }
@@ -161,7 +161,7 @@ public class RegisteredT3tIdentifiersCacheTest {
         mCache.mNfcEnabled = true;
         mCache.mForegroundT3tIdentifiersCache.put(NFCID2, mNfcFServiceInfo);
 
-        mCache.onTriggerRoutingTableUpdate(false);
+        mCache.onTriggerRoutingTableUpdate();
 
         verify(mRoutingManager, times(1)).configureRouting(mIdentifiersCaptor.capture());
         List<T3tIdentifier> firstList = mIdentifiersCaptor.getAllValues().get(0);

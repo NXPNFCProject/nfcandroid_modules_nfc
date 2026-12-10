@@ -2148,7 +2148,7 @@ public class RegisteredAidCacheTest {
         mRegisteredAidCache =
                 new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
         mRegisteredAidCache.mNfcEnabled = true;
-        mRegisteredAidCache.onTriggerRoutingTableUpdate(false);
+        mRegisteredAidCache.onTriggerRoutingTableUpdate();
 
         verify(mAidRoutingManager).configureRouting(any(), eq(false), eq(false));
     }
